@@ -73,28 +73,70 @@ input, textarea, select { user-select: text; }
   touch-action: pan-y;
 }
 #pager {
-  display: flex; width: 400%; height: 100%;
+  display: flex; width: 500%; height: 100%;
   transition: transform .32s cubic-bezier(.22,.85,.32,1);
   will-change: transform;
 }
 #pager.dragging { transition: none; }
 .page {
-  width: 25%; height: 100%; padding: 12px 12px 6px;
+  width: 20%; height: 100%; padding: 12px 12px 6px;
   display: flex; flex-direction: column; gap: 10px;
   overflow-y: auto; overflow-x: hidden; scrollbar-width: none;
 }
 .page::-webkit-scrollbar { display: none; }
 
-/* Page indicators */
-#dots {
-  height: 30px; flex: none; display: flex; align-items: center; justify-content: center; gap: 8px;
-  padding-bottom: 6px; background: var(--bg);
+/* Bottom Tab Bar (5 tabs for Android convenience) */
+#tabbar {
+  height: 60px; flex: none; display: grid; grid-template-columns: repeat(5, 1fr);
+  background: #121629; border-top: 1px solid var(--line);
+  padding: 4px 4px env(safe-area-inset-bottom, 4px); z-index: 12;
 }
-.dot {
-  width: 8px; height: 8px; border-radius: 4px; background: #3b4468;
-  border: 0; padding: 0; cursor: pointer; transition: all .22s ease;
+.tab-btn {
+  position: relative; border: 0; background: transparent; color: var(--dim);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  font-size: 11px; font-weight: 600; cursor: pointer; border-radius: 12px; padding: 4px 2px;
+  transition: color .18s ease, background .18s ease;
 }
-.dot.active { width: 26px; background: #e7eaf6; }
+.tab-btn svg { width: 21px; height: 21px; }
+.tab-btn.active { color: var(--acc); background: rgba(56, 189, 248, .1); }
+.tab-btn.active::before {
+  content: ""; position: absolute; top: 0; left: 24%; right: 24%; height: 2.5px;
+  border-radius: 2px; background: var(--acc);
+}
+
+/* All Devices Page (Page 2) */
+.all-toolbar { display: flex; flex-direction: column; gap: 8px; flex: none; }
+.all-search {
+  width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  color: var(--text); padding: 9px 12px; font-size: 13.5px;
+}
+.all-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.all-chips::-webkit-scrollbar { display: none; }
+.f-chip {
+  flex: none; padding: 6px 11px; border-radius: 16px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--dim); font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.f-chip.on { background: var(--acc); color: #06233a; border-color: var(--acc); }
+.all-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; padding-bottom: 10px; }
+.dev-item {
+  background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 11px 10px; display: flex; align-items: center; gap: 9px; cursor: pointer;
+  transition: transform .12s ease, background .2s ease, border-color .2s ease;
+}
+.dev-item:active { transform: scale(.96); }
+.dev-item.on { background: var(--on-bg); border-color: var(--on-line); }
+.dev-item .di-ico { width: 28px; height: 28px; flex: none; color: #7f89ad; }
+.dev-item.on .di-ico { color: var(--warn); }
+.dev-item .di-info { min-width: 0; flex: 1; }
+.dev-item .di-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dev-item.on .di-name { color: #fde68a; }
+.dev-item .di-st { font-size: 11px; color: var(--dim); margin-top: 2px; }
+.dev-item.on .di-st { color: #fbbf24; }
+
+/* Scene card subtitle */
+.scene-btn { padding: 14px 12px; }
+.scene-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.scene-info small { font-size: 11px; color: var(--dim); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Page 1: Switch Grid (3x3) + Weather Strip */
 .sw-grid {
@@ -473,12 +515,33 @@ input, textarea, select { user-select: text; }
         </div>
       </section>
 
-      <!-- Page 2: Scenes -->
+      <!-- Page 2: All Devices (24 entities) -->
+      <section class="page" id="pageAll">
+        <div class="all-toolbar">
+          <input type="text" class="all-search" id="allSearch" placeholder="🔍 Tìm trong tất cả thiết bị...">
+          <div class="all-chips" id="allChips">
+            <button class="f-chip on" data-f="all">Tất cả</button>
+            <button class="f-chip" data-f="on">Đang bật</button>
+            <button class="f-chip" data-f="sac">Sạc & NLMT</button>
+            <button class="f-chip" data-f="home">Đèn & Gia dụng</button>
+          </div>
+        </div>
+        <div class="all-list" id="allList"></div>
+      </section>
+
+      <!-- Page 3: Scenes / Contexts -->
       <section class="page" id="page2">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:0 2px;">
+          <div>
+            <div style="font-size:16px;font-weight:700;">Ngữ cảnh nhanh</div>
+            <div style="font-size:12px;color:var(--dim);">Chạm để bật/tắt đồng loạt nhiều thiết bị</div>
+          </div>
+          <button class="sb-btn" id="btnAddSceneQuick">+ Thêm</button>
+        </div>
         <div class="scene-grid" id="sceneGrid"></div>
       </section>
 
-      <!-- Page 3: Games -->
+      <!-- Page 4: Games -->
       <section class="page" id="page3">
         <div class="games-head">
           <h2>Chọn trò chơi</h2>
@@ -504,12 +567,28 @@ input, textarea, select { user-select: text; }
     </div>
   </div>
 
-  <!-- Bottom Page Indicator Dots -->
-  <nav id="dots" aria-label="Chuyển trang">
-    <button class="dot" data-p="0" aria-label="Cảm biến và điện"></button>
-    <button class="dot active" data-p="1" aria-label="Công tắc và thời tiết"></button>
-    <button class="dot" data-p="2" aria-label="Kịch bản"></button>
-    <button class="dot" data-p="3" aria-label="Trò chơi"></button>
+  <!-- Bottom 5-Tab Navigation Bar -->
+  <nav id="tabbar" aria-label="Chuyển tab">
+    <button class="tab-btn" data-p="0">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      <span>Điện</span>
+    </button>
+    <button class="tab-btn active" data-p="1">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>Chính</span>
+    </button>
+    <button class="tab-btn" data-p="2">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+      <span>Tất cả</span>
+    </button>
+    <button class="tab-btn" data-p="3">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      <span>Ngữ cảnh</span>
+    </button>
+    <button class="tab-btn" data-p="4">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4"/><circle cx="15" cy="11" r="1" fill="currentColor"/><circle cx="17.5" cy="13" r="1" fill="currentColor"/></svg>
+      <span>Game</span>
+    </button>
   </nav>
 
   <!-- Light Dimmer / RGB Modal -->
@@ -587,6 +666,7 @@ input, textarea, select { user-select: text; }
       <div class="settings-tabs" id="cfgTabs">
         <button data-tab="gen" class="on">Chung</button>
         <button data-tab="sw">Công tắc</button>
+        <button data-tab="sc">Ngữ cảnh</button>
         <button data-tab="wp">Ảnh chờ</button>
         <button data-tab="json">hass.json</button>
       </div>
@@ -718,15 +798,87 @@ input, textarea, select { user-select: text; }
       { id: 'sw8', entity: 'switch.chot_cua', name: 'Chốt Cửa', icon: 'curtains', on: false, dimmable: false, watts: 15 },
       { id: 'sw9', entity: 'switch.quat_nlmt', name: 'Quạt NLMT', icon: 'fan', on: false, dimmable: false, watts: 55 }
     ],
+    extraDevices: [
+      { entity: 'switch.quat_220v', name: 'Quạt 220V', icon: 'fan', on: false },
+      { entity: 'switch.bat_nlmt', name: 'Bật NLMT', icon: 'power-socket', on: false },
+      { entity: 'switch.nlmt', name: 'NLMT', icon: 'power-socket', on: false },
+      { entity: 'switch.tv_phong_khach', name: 'TV Phòng Khách', icon: 'movie', on: false }
+    ],
     scenes: [
-      { id: 'sc1', entity: 'scene.ra_khoi_nha', name: 'Ra khỏi nhà', icon: 'home-out' },
-      { id: 'sc2', entity: 'scene.ve_nha', name: 'Về nhà', icon: 'home-in' },
-      { id: 'sc3', entity: 'scene.di_ngu', name: 'Đi ngủ', icon: 'bed' },
-      { id: 'sc4', entity: 'scene.thuc_day', name: 'Thức dậy', icon: 'sunrise' },
-      { id: 'sc5', entity: 'scene.xem_phim', name: 'Xem phim', icon: 'movie' },
-      { id: 'sc6', entity: 'script.vang_nha_dai_ngay', name: 'Vắng nhà dài ngày', icon: 'plane' },
-      { id: 'sc7', entity: 'scene.an_com', name: 'Ăn cơm', icon: 'food' },
-      { id: 'sc8', entity: 'scene.hoc_bai', name: 'Học bài', icon: 'book' }
+      {
+        id: 'sc1', name: 'Tắt hết sạc xe', desc: 'Ngắt 3 ổ sạc xe điện', icon: 'power-socket',
+        actions: [
+          { entity: 'switch.sac_xe_16a', state: 'off' },
+          { entity: 'switch.sac_xe_tiem', state: 'off' },
+          { entity: 'switch.sac_xe_ba_me', state: 'off' }
+        ]
+      },
+      {
+        id: 'sc2', name: 'Tắt hết nóng lạnh', desc: 'Tắt NL Tiệm & BM', icon: 'water-boiler',
+        actions: [
+          { entity: 'switch.nong_lanh_tiem', state: 'off' },
+          { entity: 'switch.nong_lanh_bm', state: 'off' }
+        ]
+      },
+      {
+        id: 'sc3', name: 'Chạy điện NLMT', desc: 'Bật NLMT + Quạt NLMT', icon: 'sun',
+        actions: [
+          { entity: 'switch.bat_nlmt', state: 'on' },
+          { entity: 'switch.nlmt', state: 'on' },
+          { entity: 'switch.quat_nlmt', state: 'on' },
+          { entity: 'switch.quat_220v', state: 'off' }
+        ]
+      },
+      {
+        id: 'sc4', name: 'Chuyển điện 220V', desc: 'Bật Quạt 220V, tắt NLMT', icon: 'fan',
+        actions: [
+          { entity: 'switch.quat_220v', state: 'on' },
+          { entity: 'switch.quat_nlmt', state: 'off' },
+          { entity: 'switch.bat_nlmt', state: 'off' }
+        ]
+      },
+      {
+        id: 'sc5', name: 'Đóng tiệm / Đi ngủ', desc: 'Chốt cửa, tắt đèn & TV', icon: 'bed',
+        actions: [
+          { entity: 'light.den_thuy_idol', state: 'off' },
+          { entity: 'switch.nong_lanh_tiem', state: 'off' },
+          { entity: 'switch.sac_xe_tiem', state: 'off' },
+          { entity: 'switch.tv_phong_khach', state: 'off' },
+          { entity: 'switch.chot_cua', state: 'on' },
+          { entity: 'switch.sac_dt_p_ngu', state: 'on' }
+        ]
+      },
+      {
+        id: 'sc6', name: 'Mở tiệm sáng', desc: 'Bật đèn, quạt, mở chốt', icon: 'sunrise',
+        actions: [
+          { entity: 'light.den_thuy_idol', state: 'on' },
+          { entity: 'switch.quat_nlmt', state: 'on' },
+          { entity: 'switch.chot_cua', state: 'off' }
+        ]
+      },
+      {
+        id: 'sc7', name: 'Ra khỏi nhà', desc: 'Tắt hết thiết bị + Chốt cửa', icon: 'home-out',
+        actions: [
+          { entity: 'light.den_thuy_idol', state: 'off' },
+          { entity: 'switch.sac_xe_16a', state: 'off' },
+          { entity: 'switch.sac_xe_tiem', state: 'off' },
+          { entity: 'switch.sac_xe_ba_me', state: 'off' },
+          { entity: 'switch.nong_lanh_tiem', state: 'off' },
+          { entity: 'switch.nong_lanh_bm', state: 'off' },
+          { entity: 'switch.quat_nlmt', state: 'off' },
+          { entity: 'switch.quat_220v', state: 'off' },
+          { entity: 'switch.tv_phong_khach', state: 'off' },
+          { entity: 'switch.chot_cua', state: 'on' }
+        ]
+      },
+      {
+        id: 'sc8', name: 'Xem TV phòng khách', desc: 'Bật TV + Quạt, dịu đèn', icon: 'movie',
+        actions: [
+          { entity: 'switch.tv_phong_khach', state: 'on' },
+          { entity: 'switch.quat_220v', state: 'on' },
+          { entity: 'light.den_thuy_idol', state: 'on' }
+        ]
+      }
     ],
     sensors: [
       { name: 'Nhiệt độ', val: 28.6, unit: '°C', icon: 'thermometer', color: '#f97316' },
@@ -755,7 +907,7 @@ input, textarea, select { user-select: text; }
 
   function loadState() {
     try {
-      const raw = localStorage.getItem('luckfox86_android_v2');
+      const raw = localStorage.getItem('luckfox86_android_v3');
       if (raw) {
         const parsed = JSON.parse(raw);
         return Object.assign({}, DEFAULT_STATE, parsed);
@@ -764,7 +916,7 @@ input, textarea, select { user-select: text; }
     return JSON.parse(JSON.stringify(DEFAULT_STATE));
   }
   function saveState() {
-    try { localStorage.setItem('luckfox86_android_v2', JSON.stringify(state)); } catch (e) {}
+    try { localStorage.setItem('luckfox86_android_v3', JSON.stringify(state)); } catch (e) {}
   }
 
   /* --- Web Audio Tactile Feedback --- */
@@ -812,16 +964,17 @@ input, textarea, select { user-select: text; }
   /* --- Pager & Swipe --- */
   const pager = document.getElementById('pager');
   const pagerWrap = document.getElementById('pager-wrap');
-  const dots = Array.from(document.querySelectorAll('#dots .dot'));
+  const dots = Array.from(document.querySelectorAll('#tabbar .tab-btn'));
 
   function goPage(idx, animate) {
-    state.page = Math.max(0, Math.min(3, idx));
+    state.page = Math.max(0, Math.min(4, idx));
     if (animate === false) pager.classList.add('dragging');
     else pager.classList.remove('dragging');
-    pager.style.transform = 'translateX(' + (-state.page * 25) + '%)';
+    pager.style.transform = 'translateX(' + (-state.page * 20) + '%)';
     dots.forEach((d, i) => d.classList.toggle('active', i === state.page));
     if (state.page === 0) requestAnimationFrame(drawPowerChart);
-    if (state.page === 3) requestAnimationFrame(drawGameThumbs);
+    if (state.page === 2) renderAllDevices();
+    if (state.page === 4) requestAnimationFrame(drawGameThumbs);
     saveState();
   }
 
@@ -850,7 +1003,7 @@ input, textarea, select { user-select: text; }
     if (lockedAxis === 'x') {
       swipeDx = dx;
       pager.classList.add('dragging');
-      const pct = (-state.page * 25) + (dx / pagerWrap.clientWidth) * 25;
+      const pct = (-state.page * 20) + (dx / pagerWrap.clientWidth) * 20;
       pager.style.transform = 'translateX(' + pct + '%)';
     }
   });
@@ -859,7 +1012,7 @@ input, textarea, select { user-select: text; }
     swiping = false;
     pager.classList.remove('dragging');
     if (lockedAxis === 'x') {
-      if (swipeDx < -48 && state.page < 3) goPage(state.page + 1);
+      if (swipeDx < -48 && state.page < 4) goPage(state.page + 1);
       else if (swipeDx > 48 && state.page > 0) goPage(state.page - 1);
       else goPage(state.page);
     }
@@ -1095,25 +1248,125 @@ input, textarea, select { user-select: text; }
     ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.5; ctx.stroke();
   }
 
-  /* --- Render Page 2: Scenes --- */
+  /* --- Render Page 2 (All Devices) --- */
+  let allFilter = 'all';
+  function getAllControllableList() {
+    if (haEntities.length) {
+      return haEntities
+        .filter(e => /^(light|switch|fan|climate|cover)\./.test(e.entity_id || ''))
+        .map(e => {
+          const nm = (e.attributes && e.attributes.friendly_name) || e.entity_id;
+          return {
+            entity: e.entity_id,
+            name: nm,
+            icon: guessIconForEntity(e.entity_id, nm),
+            on: e.state === 'on' || e.state === 'open' || e.state === 'cool' || e.state === 'heat'
+          };
+        });
+    }
+    const base = state.switches.map(s => ({ entity: s.entity, name: s.name, icon: s.icon, on: s.on }));
+    const extras = (state.extraDevices || []).filter(ex => !base.some(b => b.entity === ex.entity));
+    return base.concat(extras);
+  }
+
+  function renderAllDevices() {
+    const wrap = document.getElementById('allList');
+    if (!wrap) return;
+    const q = (document.getElementById('allSearch')?.value || '').trim().toLowerCase();
+    const list = getAllControllableList().filter(d => {
+      const text = (d.name + ' ' + d.entity).toLowerCase();
+      if (q && !text.includes(q)) return false;
+      if (allFilter === 'on') return d.on;
+      if (allFilter === 'sac') return /sac|nlmt|220v|dien/.test(text);
+      if (allFilter === 'home') return /den|quat|nong_lanh|cua|tv|light|fan/.test(text);
+      return true;
+    });
+    wrap.innerHTML = '';
+    if (!list.length) {
+      wrap.innerHTML = '<div style="grid-column:span 2;text-align:center;color:var(--dim);padding:24px 8px;font-size:13px;">Không có thiết bị phù hợp</div>';
+      return;
+    }
+    list.forEach(d => {
+      const card = document.createElement('div');
+      card.className = 'dev-item' + (d.on ? ' on' : '');
+      card.innerHTML =
+        '<div class="di-ico">' + (ICONS[d.icon] || ICONS['power-socket']) + '</div>' +
+        '<div class="di-info"><div class="di-name">' + escapeHtml(d.name) + '</div>' +
+        '<div class="di-st">' + (d.on ? 'Đang bật' : 'Đang tắt') + '</div></div>';
+      card.addEventListener('click', () => {
+        const nextOn = !d.on;
+        d.on = nextOn;
+        // Sync with main 9 switches & extraDevices & cached haEntities
+        state.switches.forEach(s => { if (s.entity === d.entity) s.on = nextOn; });
+        (state.extraDevices || []).forEach(s => { if (s.entity === d.entity) s.on = nextOn; });
+        haEntities.forEach(e => { if (e.entity_id === d.entity) e.state = nextOn ? 'on' : 'off'; });
+        const dom = (d.entity || 'switch.x').split('.')[0];
+        haCallService(dom, nextOn ? 'turn_on' : 'turn_off', { entity_id: d.entity });
+        playTone(nextOn ? 680 : 420, 0.06, 'sine');
+        saveState(); renderSwitches(); renderAllDevices(); updatePowerNow();
+      });
+      wrap.appendChild(card);
+    });
+  }
+
+  document.getElementById('allSearch').addEventListener('input', renderAllDevices);
+  document.querySelectorAll('#allChips .f-chip').forEach(ch => {
+    ch.addEventListener('click', () => {
+      allFilter = ch.dataset.f;
+      document.querySelectorAll('#allChips .f-chip').forEach(b => b.classList.toggle('on', b === ch));
+      renderAllDevices();
+    });
+  });
+
+  /* --- Render Page 3: Scenes / Contexts --- */
+  async function runScene(sc) {
+    if (Array.isArray(sc.actions) && sc.actions.length) {
+      const tasks = sc.actions.map(act => {
+        const nextOn = act.state === 'on';
+        state.switches.forEach(s => { if (s.entity === act.entity) s.on = nextOn; });
+        (state.extraDevices || []).forEach(s => { if (s.entity === act.entity) s.on = nextOn; });
+        haEntities.forEach(e => { if (e.entity_id === act.entity) e.state = nextOn ? 'on' : 'off'; });
+        if (haConnected) {
+          const dom = (act.entity || 'switch.x').split('.')[0];
+          return haCallService(dom, nextOn ? 'turn_on' : 'turn_off', { entity_id: act.entity });
+        }
+        return Promise.resolve();
+      });
+      saveState(); renderSwitches(); renderAllDevices(); updatePowerNow();
+      if (haConnected) await Promise.all(tasks);
+      return;
+    }
+    if (sc.entity) {
+      const sdom = sc.entity.split('.')[0];
+      if (haConnected) await haCallService(sdom, 'turn_on', { entity_id: sc.entity });
+      else applySceneMacro(sc);
+    }
+  }
+
   function renderScenes() {
     const grid = document.getElementById('sceneGrid');
     grid.innerHTML = '';
     state.scenes.forEach(sc => {
       const btn = document.createElement('button');
       btn.className = 'scene-btn';
-      btn.innerHTML = (ICONS[sc.icon] || ICONS['home-out']) + '<span>' + escapeHtml(sc.name) + '</span>';
+      const sub = sc.desc || (Array.isArray(sc.actions) ? (sc.actions.length + ' thiết bị') : (sc.entity || 'Kịch bản HA'));
+      btn.innerHTML = (ICONS[sc.icon] || ICONS['home-out']) +
+        '<div class="scene-info"><span>' + escapeHtml(sc.name) + '</span><small>' + escapeHtml(sub) + '</small></div>';
       btn.addEventListener('click', () => {
         btn.classList.add('flash');
-        setTimeout(() => btn.classList.remove('flash'), 350);
-        const sdom = (sc.entity || 'scene.x').split('.')[0];
-        if (!haConnected) { applySceneMacro(sc); } else { haCallService(sdom, 'turn_on', { entity_id: sc.entity }); }
+        setTimeout(() => btn.classList.remove('flash'), 380);
+        runScene(sc);
         playTone(760, 0.09, 'triangle');
-        toast('Đã kích hoạt: ' + sc.name);
+        toast('Đã chạy ngữ cảnh: ' + sc.name);
       });
       grid.appendChild(btn);
     });
   }
+  document.getElementById('btnAddSceneQuick').addEventListener('click', () => {
+    cfgTab = 'sc';
+    document.querySelectorAll('#cfgTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'sc'));
+    openSettings();
+  });
   function applySceneMacro(sc) {
     const e = sc.entity || '';
     if (e.includes('ra_khoi_nha') || e.includes('vang_nha')) {
@@ -1424,6 +1677,54 @@ input, textarea, select { user-select: text; }
       });
       c.appendChild(saveB);
       body.appendChild(c);
+    } else if (cfgTab === 'sc') {
+      const c1 = document.createElement('div');
+      c1.className = 'cfg-card';
+      const allDevs = getAllControllableList();
+      c1.innerHTML = '<h4>Tạo ngữ cảnh mới</h4>' +
+        '<input class="cfg-full" id="newScName" placeholder="Tên ngữ cảnh (VD: Tắt đèn sân)">' +
+        '<div style="font-size:12px;color:var(--dim);margin-bottom:6px;">Chọn trạng thái các thiết bị khi chạy ngữ cảnh:</div>' +
+        '<div id="newScDevs" style="max-height:190px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:10px;">' +
+        allDevs.map((d, i) =>
+          '<div class="cfg-row" style="margin-bottom:0;font-size:12.5px;">' +
+          '<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(d.name) + '</span>' +
+          '<select class="new-sc-act" data-ent="' + escapeAttr(d.entity) + '" style="width:96px;padding:5px;">' +
+          '<option value="">Bỏ qua</option><option value="on">Bật</option><option value="off">Tắt</option></select></div>'
+        ).join('') + '</div>' +
+        '<button class="cfg-btn primary" id="btnCreateSc">+ Lưu ngữ cảnh</button>';
+      body.appendChild(c1);
+      document.getElementById('btnCreateSc').addEventListener('click', () => {
+        const nm = document.getElementById('newScName').value.trim();
+        if (!nm) { toast('Hãy nhập tên ngữ cảnh'); return; }
+        const acts = [];
+        c1.querySelectorAll('.new-sc-act').forEach(sel => {
+          if (sel.value) acts.push({ entity: sel.dataset.ent, state: sel.value });
+        });
+        if (!acts.length) { toast('Chọn ít nhất 1 thiết bị Bật hoặc Tắt'); return; }
+        state.scenes.push({
+          id: 'sc_' + Date.now(), name: nm,
+          desc: acts.length + ' thiết bị', icon: 'home-out', actions: acts
+        });
+        saveState(); renderScenes(); renderSettingsTab();
+        toast('Đã thêm ngữ cảnh: ' + nm);
+      });
+
+      const c2 = document.createElement('div');
+      c2.className = 'cfg-card';
+      c2.innerHTML = '<h4>Danh sách ngữ cảnh (' + state.scenes.length + ')</h4>';
+      state.scenes.forEach((sc, idx) => {
+        const r = document.createElement('div');
+        r.className = 'cfg-row';
+        r.innerHTML = '<span style="flex:1;font-size:13px;">' + escapeHtml(sc.name) + '</span>' +
+          '<button class="cfg-btn" data-del="' + idx + '" style="padding:4px 10px;color:#f87171;">Xóa</button>';
+        r.querySelector('button').addEventListener('click', () => {
+          state.scenes.splice(idx, 1);
+          saveState(); renderScenes(); renderSettingsTab();
+          toast('Đã xóa ngữ cảnh');
+        });
+        c2.appendChild(r);
+      });
+      body.appendChild(c2);
     } else if (cfgTab === 'wp') {
       const c = document.createElement('div');
       c.className = 'cfg-card';
@@ -1848,6 +2149,7 @@ input, textarea, select { user-select: text; }
     });
 
     if (swChanged) { renderSwitches(); updatePowerNow(); }
+    if (state.page === 2) renderAllDevices();
     if (seChanged && state.page === 0) renderSensors();
   }
 
