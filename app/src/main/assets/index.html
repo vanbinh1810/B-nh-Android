@@ -584,7 +584,10 @@ input, textarea, select { user-select: text; }
         <div class="brand-banner">Bình Ebike Vinfast Huế - 086.992.44.88 - 0862.70.71.75</div>
         <div class="gw-hero-head">
           <span>BIẾN TẦN GROWATT</span>
-          <span class="growatt-badge" id="gwStatus">Đang phát NLMT</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="growatt-badge" id="gwStatus">Chờ kết nối</span>
+            <button class="sb-btn" id="btnGwRefresh" style="height:24px;padding:0 8px;font-size:11px;" title="Tải lại Growatt">↻</button>
+          </div>
         </div>
         <div class="gw-big-grid">
           <div class="gw-tile pv">
@@ -596,7 +599,8 @@ input, textarea, select { user-select: text; }
             </div>
             <div class="gw-body">
               <div class="gw-tile-top">PV Mặt trời</div>
-              <div class="gw-tile-val"><span id="gwPv">1.850</span><span class="gw-u">W</span></div>
+              <div class="gw-tile-val"><span id="gwPv">--</span><span class="gw-u">W</span></div>
+              <div style="font-size:10.5px;color:var(--dim);" id="gwPvSub">PV1/PV2</div>
             </div>
           </div>
           <div class="gw-tile bat">
@@ -609,7 +613,8 @@ input, textarea, select { user-select: text; }
             </div>
             <div class="gw-body">
               <div class="gw-tile-top">Pin lưu trữ</div>
-              <div class="gw-tile-val"><span id="gwBat">86</span><span class="gw-u">%</span></div>
+              <div class="gw-tile-val"><span id="gwBat">--</span><span class="gw-u">%</span></div>
+              <div style="font-size:10.5px;color:var(--dim);" id="gwBatSub">-- V</div>
               <div class="gw-bat-bar"><div class="gw-bat-fill" id="gwBatFill" style="width:86%;"></div></div>
             </div>
           </div>
@@ -621,7 +626,8 @@ input, textarea, select { user-select: text; }
             </div>
             <div class="gw-body">
               <div class="gw-tile-top">Tải tiêu thụ</div>
-              <div class="gw-tile-val"><span id="gwLoad">765</span><span class="gw-u">W</span></div>
+              <div class="gw-tile-val"><span id="gwLoad">--</span><span class="gw-u">W</span></div>
+              <div style="font-size:10.5px;color:var(--dim);" id="gwLoadSub">Tải nhà</div>
             </div>
           </div>
           <div class="gw-tile grid">
@@ -632,7 +638,8 @@ input, textarea, select { user-select: text; }
             </div>
             <div class="gw-body">
               <div class="gw-tile-top">Điện lưới</div>
-              <div class="gw-tile-val"><span id="gwGrid">222</span><span class="gw-u">V</span></div>
+              <div class="gw-tile-val"><span id="gwGrid">--</span><span class="gw-u">V</span></div>
+              <div style="font-size:10.5px;color:var(--dim);" id="gwGridSub">-- Hz</div>
             </div>
           </div>
         </div>
@@ -1362,15 +1369,15 @@ input, textarea, select { user-select: text; }
     }
   }
   function updatePowerNow() {
-    const w = calcPowerWatts();
-    powerHistory.push(w);
-    if (powerHistory.length > 30) powerHistory.shift();
-    kwhToday += w / 3600000 * 3;
-    document.getElementById('pwNow').textContent = w.toLocaleString('vi-VN') + ' W';
-    document.getElementById('pwDay').textContent = fmtNum(kwhToday, 2) + ' kWh';
-    const vNow = 220 + Math.round(Math.random() * 4);
-    document.getElementById('pwVolt').textContent = vNow + ' V';
-    if (state.growatt && !haConnected) { state.growatt.load = w; state.growatt.grid = vNow; state.growatt.pv = Math.max(0, Math.round(1820 + (Math.random() - 0.5) * 90)); renderGrowatt(); }
+    const w = gwLive.valid ? Math.round(Number(gwLive.loadW || 0)) : calcPowerWatts();
+    if (!gwLive.valid) {
+      powerHistory.push(w);
+      if (powerHistory.length > 30) powerHistory.shift();
+      kwhToday += w / 3600000 * 3;
+      document.getElementById('pwNow').textContent = w.toLocaleString('vi-VN') + ' W';
+      document.getElementById('pwDay').textContent = fmtNum(kwhToday, 2) + ' kWh';
+      document.getElementById('pwVolt').textContent = (220 + Math.round(Math.random() * 4)) + ' V';
+    }
     const activeCnt = state.switches.filter(s => s.on).length;
     document.getElementById('sysActive').textContent = activeCnt + ' / ' + state.switches.length;
     document.getElementById('sysActiveBar').style.width = Math.round(activeCnt / Math.max(1, state.switches.length) * 100) + '%';
@@ -1519,6 +1526,22 @@ input, textarea, select { user-select: text; }
   function renderScenes() {
     const grid = document.getElementById('sceneGrid');
     grid.innerHTML = '';
+    if (tuyaScenes.length) {
+      tuyaScenes.forEach(ts => {
+        const btn = document.createElement('button');
+        btn.className = 'scene-btn';
+        btn.style.borderColor = 'rgba(56,189,248,0.45)';
+        btn.innerHTML = ICONS['sun'] +
+          '<div class="scene-info"><span>' + escapeHtml(ts.name) + '</span><small style="color:#38bdf8;">Smart Life • Chạm để chạy</small></div>';
+        btn.addEventListener('click', () => {
+          btn.classList.add('flash');
+          setTimeout(() => btn.classList.remove('flash'), 380);
+          playTone(760, 0.09, 'triangle');
+          triggerTuyaScene(ts);
+        });
+        grid.appendChild(btn);
+      });
+    }
     state.scenes.forEach(sc => {
       const btn = document.createElement('button');
       btn.className = 'scene-btn';
@@ -1729,7 +1752,7 @@ input, textarea, select { user-select: text; }
       c1.className = 'cfg-card';
       c1.innerHTML = '<h4>Kết nối Home Assistant / Lily R1 Bridge (REST API)</h4>' +
         '<input class="cfg-full" id="cfgHaUrl" placeholder="https://binh-ebike-webapp.pages.dev" value="' + escapeAttr(state.haUrl || '') + '">' +
-        '<input class="cfg-full" id="cfgHaTok" type="password" placeholder="Dán Token Home Assistant vào đây" value="' + escapeAttr(state.haToken || '') + '">' +
+        '<input class="cfg-full" id="cfgHaTok" type="password" placeholder="Nhập mã khóa / Token (giống trên Lily R1)" value="' + escapeAttr(state.haToken || '') + '">' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' +
         '<button class="cfg-btn primary" id="cfgConnHa">Kết nối & Kiểm tra</button>' +
         '<button class="cfg-btn" id="cfgAutoLoad">Tự nạp 9 thiết bị đầu</button>' +
@@ -1753,6 +1776,8 @@ input, textarea, select { user-select: text; }
         state.haToken = document.getElementById('cfgHaTok').value.trim();
         saveState();
         const ok = await haFetchStates(true);
+        fetchGrowatt(true);
+        fetchTuyaScenes();
         if (ok) { startHaPolling(); renderSettingsTab(); }
       });
       document.getElementById('cfgAutoLoad').addEventListener('click', async () => {
@@ -2353,7 +2378,7 @@ input, textarea, select { user-select: text; }
     }
     try {
       const headers = {};
-      if (token) headers['Authorization'] = 'Bearer ' + token;
+      if (token) { headers['Authorization'] = 'Bearer ' + token; headers['X-App-Auth'] = token; }
       const res = await fetch(rawUrl + '/api/states', { method: 'GET', headers: headers });
       if (res.status === 401 || res.status === 403) {
         throw new Error('Cần nhập Token trong ⚙ → Chung (HTTP ' + res.status + ')');
@@ -2380,7 +2405,7 @@ input, textarea, select { user-select: text; }
     if (!rawUrl || !haConnected) return false;
     try {
       const headers = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = 'Bearer ' + token;
+      if (token) { headers['Authorization'] = 'Bearer ' + token; headers['X-App-Auth'] = token; }
       const res = await fetch(rawUrl + '/api/services/' + domain + '/' + service, {
         method: 'POST',
         headers: headers,
@@ -2397,28 +2422,150 @@ input, textarea, select { user-select: text; }
 
   function startHaPolling() {
     clearInterval(haPollTimer);
+    clearInterval(gwPollTimer);
     if ((state.haUrl || '').trim()) {
       haFetchStates(false);
-      haPollTimer = setInterval(() => haFetchStates(false), 4000);
+      fetchGrowatt(false);
+      fetchTuyaScenes();
+      haPollTimer = setInterval(() => haFetchStates(false), 5000);
+      gwPollTimer = setInterval(() => fetchGrowatt(false), 30000);
     } else {
       haStatusDot('demo', 'Chế độ mô phỏng (chưa có URL)');
     }
   }
 
 
-  /* --- Growatt Inverter Live Display & Auto-Mapping --- */
+  /* --- Real Growatt OpenAPI via binh-ebike-webapp (/api/growatt) & Smart Life Scenes (/api/tuya/scenes) --- */
+  let gwLive = { valid: false, pvW: 0, pv1W: 0, pv2W: 0, soc: 0, battV: 0, battW: 0, loadW: 0, gridV: 0, gridW: 0, gridHz: 0, todayKwh: 0, totalKwh: 0, invTemp: 0, status: 'Chờ nhập mã khóa trong ⚙', updatedAt: '' };
+  let tuyaScenes = [];
+  let gwPollTimer = null;
+
   function renderGrowatt() {
-    const gw = state.growatt || { pv: 1850, bat: 86, load: 765, grid: 222 };
-    const pvNum = Math.round(gw.pv).toLocaleString('vi-VN');
-    const batNum = String(Math.round(gw.bat));
-    const loadNum = Math.round(gw.load).toLocaleString('vi-VN');
-    const gridNum = String(Math.round(gw.grid));
     const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-    setT('gwPv', pvNum); setT('gwBat', batNum); setT('gwLoad', loadNum); setT('gwGrid', gridNum);
+    const bf = document.getElementById('gwBatFill');
+    const badge = document.getElementById('gwStatus');
+    if (!gwLive.valid) {
+      setT('gwPv', '--'); setT('gwBat', '--'); setT('gwLoad', '--'); setT('gwGrid', '--');
+      setT('gwPvSub', 'Chưa kết nối'); setT('gwBatSub', 'Nhập mã khóa ⚙');
+      setT('gwLoadSub', 'Tải nhà'); setT('gwGridSub', 'Điện lưới');
+      setT('svPv', '-- W'); setT('svBat', '--%'); setT('svLoad', '-- W');
+      if (badge) { badge.textContent = gwLive.status || 'Chờ kết nối'; badge.style.color = '#fbbf24'; }
+      if (bf) bf.style.width = '0%';
+      return;
+    }
+    const pvNum = Math.round(Number(gwLive.pvW || 0)).toLocaleString('vi-VN');
+    const batNum = String(Math.round(Number(gwLive.soc || 0)));
+    const loadNum = Math.round(Number(gwLive.loadW || 0)).toLocaleString('vi-VN');
+    const gridVNum = Math.round(Number(gwLive.gridV || 0));
+    setT('gwPv', pvNum);
+    setT('gwPvSub', 'Hôm nay: ' + fmtNum(gwLive.todayKwh || 0, 1) + ' kWh');
+    setT('gwBat', batNum);
+    setT('gwBatSub', fmtNum(gwLive.battV || 0, 1) + ' V' + (gwLive.battW ? ' • ' + Math.round(gwLive.battW) + ' W' : ''));
+    setT('gwLoad', loadNum);
+    setT('gwLoadSub', gwLive.invTemp ? ('Máy: ' + Math.round(gwLive.invTemp) + '°C') : 'Tải trực tiếp');
+    setT('gwGrid', gridVNum ? String(gridVNum) : '0');
+    setT('gwGridSub', (gwLive.gridHz ? fmtNum(gwLive.gridHz, 1) + ' Hz' : '50,0 Hz') + (gwLive.gridW ? ' • ' + Math.round(gwLive.gridW) + ' W' : ''));
     setT('svPv', pvNum + ' W'); setT('svBat', batNum + '%'); setT('svLoad', loadNum + ' W');
-    setT('gwStatus', gw.pv > 50 ? 'Đang phát NLMT' : 'Chế độ pin / lưới');
-    const bf = document.getElementById('gwBatFill'); if (bf) bf.style.width = Math.max(0, Math.min(100, Math.round(gw.bat))) + '%';
+    if (badge) {
+      badge.textContent = gwLive.status || ('OK • ' + (gwLive.updatedAt || 'Live'));
+      badge.style.color = '#4ade80';
+    }
+    if (bf) bf.style.width = Math.max(0, Math.min(100, Number(gwLive.soc || 0))) + '%';
+
+    // Sync Power card with REAL Growatt readings
+    setT('pwNow', loadNum + ' W');
+    setT('pwDay', fmtNum(gwLive.todayKwh || 0, 2) + ' kWh');
+    setT('pwVolt', (gridVNum || 220) + ' V');
   }
+
+  async function fetchGrowatt(force) {
+    const rawUrl = (state.haUrl || '').trim().replace(/\/+$/, '');
+    const token = (state.haToken || '').trim();
+    if (!rawUrl || !token) {
+      gwLive.valid = false;
+      gwLive.status = 'Nhập mã khóa trong ⚙';
+      renderGrowatt();
+      return false;
+    }
+    try {
+      const url = rawUrl + '/api/growatt?key=' + encodeURIComponent(token) + (force ? '&force=1' : '');
+      const res = await fetch(url, {
+        method: 'GET',
+        headers: { 'X-App-Auth': token, 'Authorization': 'Bearer ' + token }
+      });
+      if (res.status === 401 || res.status === 403) {
+        gwLive.valid = false;
+        gwLive.status = 'Sai mã khóa (401)';
+        renderGrowatt();
+        if (force) toast('Sai mã khóa truy cập — kiểm tra lại trong ⚙ → Chung');
+        return false;
+      }
+      const data = await res.json();
+      if (data && data.valid) {
+        gwLive = Object.assign({}, gwLive, data);
+        powerHistory.push(Math.round(Number(gwLive.loadW || 0)));
+        if (powerHistory.length > 30) powerHistory.shift();
+        renderGrowatt();
+        if (state.page === 0) drawPowerChart();
+        if (force) toast('Đã cập nhật Biến tần Growatt (' + (gwLive.sn || 'OK') + ')');
+        return true;
+      } else {
+        gwLive.status = (data && (data.status || data.error)) || 'Growatt chưa phản hồi';
+        renderGrowatt();
+        if (force) toast(gwLive.status);
+        return false;
+      }
+    } catch (err) {
+      gwLive.status = 'Lỗi mạng Growatt';
+      renderGrowatt();
+      if (force) toast('Không tải được Growatt: ' + (err.message || 'Lỗi mạng'));
+      return false;
+    }
+  }
+
+  async function fetchTuyaScenes() {
+    const rawUrl = (state.haUrl || '').trim().replace(/\/+$/, '');
+    const token = (state.haToken || '').trim();
+    if (!rawUrl || !token) return;
+    try {
+      const res = await fetch(rawUrl + '/api/tuya/scenes?key=' + encodeURIComponent(token), {
+        headers: { 'X-App-Auth': token, 'Authorization': 'Bearer ' + token }
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && data.ok && Array.isArray(data.scenes)) {
+        tuyaScenes = data.scenes.filter(s => s && s.enabled !== false);
+        renderScenes();
+      }
+    } catch (e) {}
+  }
+
+  async function triggerTuyaScene(ts) {
+    const rawUrl = (state.haUrl || '').trim().replace(/\/+$/, '');
+    const token = (state.haToken || '').trim();
+    if (!rawUrl || !token) { toast('Chưa nhập mã khóa trong ⚙'); return; }
+    try {
+      const res = await fetch(rawUrl + '/api/tuya/scene/trigger?key=' + encodeURIComponent(token), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-App-Auth': token, 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ sceneId: ts.id, homeId: ts.homeId || '', apiVer: ts.apiVer || 'v1' })
+      });
+      const data = await res.json();
+      if (data && data.ok) {
+        toast('Đã chạy Smart Life: ' + ts.name);
+        setTimeout(() => haFetchStates(false), 800);
+      } else {
+        toast('Lỗi chạy ngữ cảnh: ' + ((data && data.error) || 'Thử lại'));
+      }
+    } catch (e) {
+      toast('Lỗi mạng khi chạy Smart Life');
+    }
+  }
+
+  document.getElementById('btnGwRefresh').addEventListener('click', () => {
+    playTone(620, 0.05, 'triangle');
+    fetchGrowatt(true);
+  });
 
 
   /* --- Init --- */
