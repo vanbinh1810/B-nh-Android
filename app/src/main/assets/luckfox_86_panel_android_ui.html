@@ -1854,17 +1854,19 @@ input, textarea, select { user-select: text; }
   async function haFetchStates(manual) {
     const rawUrl = (state.haUrl || '').trim().replace(/\/+$/, '');
     const token = (state.haToken || '').trim();
-    if (!rawUrl || !token) {
+    if (!rawUrl) {
       haConnected = false;
-      haStatusDot('demo', 'Chế độ mô phỏng (chưa nhập Token)');
-      if (manual) toast('Hãy nhập URL và Token trước');
+      haStatusDot('demo', 'Chế độ mô phỏng (chưa có URL HA)');
+      if (manual) toast('Hãy nhập địa chỉ Home Assistant trước');
       return false;
     }
     try {
-      const res = await fetch(rawUrl + '/api/states', {
-        method: 'GET',
-        headers: { 'Authorization': 'Bearer ' + token }
-      });
+      const headers = {};
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      const res = await fetch(rawUrl + '/api/states', { method: 'GET', headers: headers });
+      if (res.status === 401 || res.status === 403) {
+        throw new Error('Cần nhập Token trong ⚙ → Chung (HTTP ' + res.status + ')');
+      }
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       if (!Array.isArray(data)) throw new Error('Dữ liệu không phải danh sách entity');
@@ -1884,14 +1886,13 @@ input, textarea, select { user-select: text; }
   async function haCallService(domain, service, data) {
     const rawUrl = (state.haUrl || '').trim().replace(/\/+$/, '');
     const token = (state.haToken || '').trim();
-    if (!rawUrl || !token || !haConnected) return false;
+    if (!rawUrl || !haConnected) return false;
     try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = 'Bearer ' + token;
       const res = await fetch(rawUrl + '/api/services/' + domain + '/' + service, {
         method: 'POST',
-        headers: {
-          'Authorization': 'Bearer ' + token,
-          'Content-Type': 'application/json'
-        },
+        headers: headers,
         body: JSON.stringify(data || {})
       });
       if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -1905,11 +1906,11 @@ input, textarea, select { user-select: text; }
 
   function startHaPolling() {
     clearInterval(haPollTimer);
-    if ((state.haUrl || '').trim() && (state.haToken || '').trim()) {
+    if ((state.haUrl || '').trim()) {
       haFetchStates(false);
       haPollTimer = setInterval(() => haFetchStates(false), 4000);
     } else {
-      haStatusDot('demo', 'Chế độ mô phỏng (chưa nhập Token)');
+      haStatusDot('demo', 'Chế độ mô phỏng (chưa có URL)');
     }
   }
 
