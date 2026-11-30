@@ -85,24 +85,73 @@ input, textarea, select { user-select: text; }
 }
 .page::-webkit-scrollbar { display: none; }
 
-/* Bottom Tab Bar (5 tabs for Android convenience) */
+/* Original Luckfox C/LVGL Minimalist Dot-Pill Indicator (● ━━ ● ● ●) */
 #tabbar {
-  height: 60px; flex: none; display: grid; grid-template-columns: repeat(5, 1fr);
-  background: #121629; border-top: 1px solid var(--line);
-  padding: 4px 4px env(safe-area-inset-bottom, 4px); z-index: 12;
+  height: 28px; flex: none; display: flex; align-items: center; justify-content: center; gap: 9px;
+  padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg); z-index: 12;
 }
 .tab-btn {
-  position: relative; border: 0; background: transparent; color: var(--dim);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  font-size: 11px; font-weight: 600; cursor: pointer; border-radius: 12px; padding: 4px 2px;
-  transition: color .18s ease, background .18s ease;
+  width: 8px; height: 8px; border-radius: 999px; border: 0; padding: 0;
+  background: #475275; cursor: pointer;
+  transition: width .28s cubic-bezier(.22, .85, .32, 1), background .22s ease;
 }
-.tab-btn svg { width: 21px; height: 21px; }
-.tab-btn.active { color: var(--acc); background: rgba(56, 189, 248, .1); }
-.tab-btn.active::before {
-  content: ""; position: absolute; top: 0; left: 24%; right: 24%; height: 2.5px;
-  border-radius: 2px; background: var(--acc);
+.tab-btn.active {
+  width: 26px; background: #eef1fa;
 }
+
+/* YouTube Music Player Page */
+.yt-search-row { display: flex; gap: 6px; flex: none; }
+.yt-search-row input {
+  flex: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+  color: var(--text); padding: 9px 12px; font-size: 13px; min-width: 0;
+}
+.yt-search-row button {
+  padding: 0 14px; border-radius: 14px; border: 0;
+  background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff;
+  font-size: 13px; font-weight: 700; cursor: pointer; flex: none;
+}
+.yt-player-card {
+  flex: none; background: var(--panel); border: 1.5px solid var(--line);
+  border-radius: 18px; overflow: hidden;
+}
+.yt-frame-wrap {
+  width: 100%; aspect-ratio: 16 / 9; background: #060912; position: relative;
+  display: flex; align-items: center; justify-content: center;
+}
+.yt-frame-wrap iframe { width: 100%; height: 100%; border: 0; display: block; }
+.yt-empty { text-align: center; color: var(--dim); font-size: 12.5px; padding: 12px; }
+.yt-nowbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 11px; border-top: 1px solid var(--line);
+}
+.yt-nowtitle {
+  font-size: 12.5px; font-weight: 600; color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1;
+}
+.yt-ctrls { display: flex; gap: 5px; flex: none; }
+.yt-ctrl-btn {
+  width: 30px; height: 28px; border-radius: 9px; border: 1px solid var(--line);
+  background: var(--panel2); color: var(--text); font-size: 12px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.yt-ctrl-btn.stop { color: #f87171; }
+.yt-list { display: flex; flex-direction: column; gap: 7px; padding-bottom: 10px; }
+.yt-item {
+  display: flex; align-items: center; gap: 10px; padding: 7px 9px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+  cursor: pointer; transition: border-color .18s ease, background .18s ease;
+}
+.yt-item.playing { border-color: #ef4444; background: #24131c; }
+.yt-thumb {
+  width: 68px; height: 42px; border-radius: 8px; object-fit: cover; background: #0a0d18; flex: none;
+}
+.yt-meta { min-width: 0; flex: 1; }
+.yt-t {
+  font-size: 12.5px; font-weight: 600; color: var(--text); line-height: 1.25;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.yt-ch { font-size: 11px; color: var(--dim); margin-top: 2px; }
 
 /* All Devices Page (Page 2) */
 .all-toolbar { display: flex; flex-direction: column; gap: 8px; flex: none; }
@@ -110,13 +159,18 @@ input, textarea, select { user-select: text; }
   width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
   color: var(--text); padding: 9px 12px; font-size: 13.5px;
 }
-.all-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.all-chips {
+  display: flex; gap: 3px; padding: 3px; border-radius: 14px;
+  background: var(--panel); border: 1px solid var(--line);
+  overflow-x: auto; scrollbar-width: none;
+}
 .all-chips::-webkit-scrollbar { display: none; }
 .f-chip {
-  flex: none; padding: 6px 11px; border-radius: 16px; border: 1px solid var(--line);
-  background: var(--panel); color: var(--dim); font-size: 12px; font-weight: 600; cursor: pointer;
+  flex: 1 0 auto; padding: 6px 10px; border-radius: 10px; border: 0;
+  background: transparent; color: var(--dim); font-size: 12px; font-weight: 600; cursor: pointer;
+  transition: all .18s ease;
 }
-.f-chip.on { background: var(--acc); color: #06233a; border-color: var(--acc); }
+.f-chip.on { background: var(--acc); color: #061829; font-weight: 700; }
 .all-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; padding-bottom: 10px; }
 .dev-item {
   background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px;
@@ -522,7 +576,7 @@ input, textarea, select { user-select: text; }
 .sw-tile { border-width: 1.5px; box-shadow: none; }
 .sw-tile.on { background: var(--on-bg); border-color: var(--on-line); box-shadow: none; }
 .sw-tile.on .sw-ico { filter: none; }
-#tabbar { height: 56px; background: #0f1325; border-top-color: #222b49; }
+
 
 /* Screensaver Brand & Growatt Strip */
 .saver-brand {
@@ -538,6 +592,42 @@ input, textarea, select { user-select: text; }
   font-size: 13px; font-weight: 600; color: #e2e8f0;
 }
 .saver-gw span b { color: #facc15; }
+
+
+/* Growatt Energy Flow & Today Summary Card (replaces old Luckfox power chart) */
+.gw-flow-card {
+  flex: 1; min-height: 215px; background: var(--panel); border: 1.5px solid var(--line);
+  border-radius: 20px; padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+}
+.gw-flow-head {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 11.5px; color: var(--dim); font-weight: 600; letter-spacing: .4px;
+}
+.gw-flow-svg-wrap {
+  flex: 1; min-height: 135px; display: flex; align-items: center; justify-content: center;
+}
+.gw-flow-svg { width: 100%; max-width: 340px; height: 148px; overflow: visible; }
+@keyframes gwFlowDash {
+  to { stroke-dashoffset: -24; }
+}
+.flow-line { stroke: #283354; stroke-width: 2.4; fill: none; stroke-linecap: round; }
+.flow-line.active-pv { stroke: #facc15; stroke-dasharray: 6 6; animation: gwFlowDash 1.1s linear infinite; }
+.flow-line.active-bat { stroke: #4ade80; stroke-dasharray: 6 6; animation: gwFlowDash 1.1s linear infinite; }
+.flow-line.active-load { stroke: #38bdf8; stroke-dasharray: 6 6; animation: gwFlowDash 1.1s linear infinite; }
+.flow-line.active-grid { stroke: #a78bfa; stroke-dasharray: 6 6; animation: gwFlowDash 1.2s linear infinite; }
+
+.gw-today-row {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; flex: none;
+}
+.gw-today-pill {
+  background: #0e1324; border: 1px solid var(--line); border-radius: 12px;
+  padding: 7px 6px; text-align: center;
+}
+.gw-today-pill .gt-l { font-size: 10px; color: var(--dim); font-weight: 600; }
+.gw-today-pill .gt-v { font-size: 13.5px; font-weight: 700; color: var(--text); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.gw-today-pill.pv .gt-v { color: #fde047; }
+.gw-today-pill.bat .gt-v { color: #4ade80; }
+.gw-today-pill.save .gt-v { color: #38bdf8; }
 
 </style>
 </head>
@@ -643,30 +733,58 @@ input, textarea, select { user-select: text; }
             </div>
           </div>
         </div>
-        <div class="power-card" style="min-height:190px;">
-          <div class="power-head-row">
-            <svg class="power-bolt" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
-            <div class="power-head">
-              <div class="power-metric main">
-                <div class="pm-lbl">CÔNG SUẤT</div>
-                <div class="pm-val" id="pwNow">765 W</div>
-              </div>
-              <div class="power-metric">
-                <div class="pm-lbl">HÔM NAY</div>
-                <div class="pm-val" id="pwDay">1,42 kWh</div>
-              </div>
-              <div class="power-metric">
-                <div class="pm-lbl">ĐIỆN ÁP</div>
-                <div class="pm-val" id="pwVolt">222 V</div>
-              </div>
+        <div class="gw-flow-card">
+          <div class="gw-flow-head">
+            <span>DÒNG NĂNG LƯỢNG GROWATT</span>
+            <span id="gwUpdated" style="color:#7dd3fc;">--:--</span>
+          </div>
+          <div class="gw-flow-svg-wrap">
+            <svg class="gw-flow-svg" viewBox="0 0 320 148">
+              <!-- Flow lines -->
+              <path id="flPv" class="flow-line" d="M 160 36 L 160 56"/>
+              <path id="flBat" class="flow-line" d="M 74 74 L 128 74"/>
+              <path id="flLoad" class="flow-line" d="M 192 74 L 246 74"/>
+              <path id="flGrid" class="flow-line" d="M 160 94 L 160 112"/>
+
+              <!-- Center Inverter Hub -->
+              <rect x="128" y="54" width="64" height="40" rx="12" fill="#18233d" stroke="#38bdf8" stroke-width="1.6"/>
+              <text x="160" y="71" text-anchor="middle" fill="#eef1fa" font-size="10.5" font-weight="700">GROWATT</text>
+              <text x="160" y="85" text-anchor="middle" fill="#7dd3fc" font-size="9.5" font-weight="600" id="flInvMeta">SPH-S</text>
+
+              <!-- Top: Solar PV -->
+              <rect x="116" y="4" width="88" height="32" rx="10" fill="#1b1c26" stroke="#facc15" stroke-opacity=".55" stroke-width="1.2"/>
+              <text x="160" y="17" text-anchor="middle" fill="#94a3b8" font-size="8.5" font-weight="600">☀ PV MẶT TRỜI</text>
+              <text x="160" y="30" text-anchor="middle" fill="#fde047" font-size="11.5" font-weight="700" id="flPvTxt">-- W</text>
+
+              <!-- Left: Battery -->
+              <rect x="4" y="54" width="70" height="40" rx="10" fill="#122126" stroke="#4ade80" stroke-opacity=".55" stroke-width="1.2"/>
+              <text x="39" y="69" text-anchor="middle" fill="#94a3b8" font-size="8.5" font-weight="600">🔋 PIN</text>
+              <text x="39" y="84" text-anchor="middle" fill="#4ade80" font-size="11.5" font-weight="700" id="flBatTxt">--%</text>
+
+              <!-- Right: House Load -->
+              <rect x="246" y="54" width="70" height="40" rx="10" fill="#131e33" stroke="#38bdf8" stroke-opacity=".55" stroke-width="1.2"/>
+              <text x="281" y="69" text-anchor="middle" fill="#94a3b8" font-size="8.5" font-weight="600">🏠 TẢI</text>
+              <text x="281" y="84" text-anchor="middle" fill="#38bdf8" font-size="11.5" font-weight="700" id="flLoadTxt">-- W</text>
+
+              <!-- Bottom: AC Grid -->
+              <rect x="116" y="112" width="88" height="32" rx="10" fill="#1a172e" stroke="#a78bfa" stroke-opacity=".5" stroke-width="1.2"/>
+              <text x="160" y="125" text-anchor="middle" fill="#94a3b8" font-size="8.5" font-weight="600">🔌 ĐIỆN LƯỚI</text>
+              <text x="160" y="138" text-anchor="middle" fill="#c4b5fd" font-size="11" font-weight="700" id="flGridTxt">-- V</text>
+            </svg>
+          </div>
+          <div class="gw-today-row">
+            <div class="gw-today-pill pv">
+              <div class="gt-l">PV Hôm nay</div>
+              <div class="gt-v" id="gwTodayKwh">-- kWh</div>
             </div>
-          </div>
-          <div class="power-chart-wrap">
-            <canvas id="powerCanvas"></canvas>
-          </div>
-          <div class="power-foot">
-            <span>30 phút gần nhất</span>
-            <span id="pwPeak">1.000 W</span>
+            <div class="gw-today-pill bat">
+              <div class="gt-l">Sạc / Xả pin</div>
+              <div class="gt-v" id="gwChgDis">-- / --</div>
+            </div>
+            <div class="gw-today-pill save">
+              <div class="gt-l">Tiết kiệm EVN</div>
+              <div class="gt-v" id="gwSaveVnd">-- đ</div>
+            </div>
           </div>
         </div>
       </section>
@@ -715,54 +833,44 @@ input, textarea, select { user-select: text; }
         <div class="scene-grid" id="sceneGrid"></div>
       </section>
 
-      <!-- Page 4: Games -->
+      <!-- Page 4: YouTube Music Player -->
       <section class="page" id="page3">
-        <div class="games-head">
-          <h2>Chọn trò chơi</h2>
-          <p>Chạm vào thẻ để chơi, nút 🏠 để quay lại.</p>
+        <div class="yt-search-row">
+          <input type="text" id="ytQuery" placeholder="🔍 Tìm nhạc YouTube hoặc dán link...">
+          <button id="btnYtSearch">Tìm</button>
         </div>
-        <div class="games-grid">
-          <div class="game-card blocks">
-            <canvas class="game-thumb" id="thumbBlocks" width="220" height="165"></canvas>
-            <h3 class="game-title">Xếp khối</h3>
-            <p class="game-sub">Xếp kín hàng để ghi điểm.</p>
-            <div class="game-best">★ Kỷ lục: <span id="bestBlocks">0</span></div>
-            <button class="play-btn" id="playBlocks">▶ CHƠI</button>
+        <div class="all-chips" id="ytChips">
+          <button class="f-chip on" data-q="nhac tre remix hay nhat">Nhạc Trẻ</button>
+          <button class="f-chip" data-q="bolero tru tinh hay nhat">Bolero</button>
+          <button class="f-chip" data-q="nhac lofi chill thu gian">Lofi Chill</button>
+          <button class="f-chip" data-q="nhac khong loi quan cafe">Cafe</button>
+          <button class="f-chip" data-q="vinahouse nonstop 2026">Remix</button>
+        </div>
+        <div class="yt-player-card">
+          <div class="yt-frame-wrap" id="ytFrameWrap">
+            <div class="yt-empty">🎵 Chọn bài hát bên dưới hoặc tìm kiếm để phát nhạc YouTube<br><span style="font-size:11px;opacity:.75;">Nhạc vẫn phát khi bạn chuyển sang tab Growatt hoặc Chính</span></div>
           </div>
-          <div class="game-card racer">
-            <canvas class="game-thumb" id="thumbRacer" width="220" height="165"></canvas>
-            <h3 class="game-title">Đua xe</h3>
-            <p class="game-sub">Né xe, ăn xu vàng.</p>
-            <div class="game-best">★ Kỷ lục: <span id="bestRacer">0</span></div>
-            <button class="play-btn" id="playRacer">▶ CHƠI</button>
+          <div class="yt-nowbar">
+            <div class="yt-nowtitle" id="ytNowTitle">Chưa phát bài nào</div>
+            <div class="yt-ctrls">
+              <button class="yt-ctrl-btn" id="ytPrev" title="Bài trước">⏮</button>
+              <button class="yt-ctrl-btn stop" id="ytStop" title="Dừng phát">⏹</button>
+              <button class="yt-ctrl-btn" id="ytNext" title="Bài tiếp">⏭</button>
+            </div>
           </div>
         </div>
+        <div class="yt-list" id="ytList"></div>
       </section>
     </div>
   </div>
 
-  <!-- Bottom 5-Tab Navigation Bar -->
-  <nav id="tabbar" aria-label="Chuyển tab">
-    <button class="tab-btn active" data-p="0">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-      <span>Growatt</span>
-    </button>
-    <button class="tab-btn" data-p="1">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-      <span>Chính</span>
-    </button>
-    <button class="tab-btn" data-p="2">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
-      <span>Tất cả</span>
-    </button>
-    <button class="tab-btn" data-p="3">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-      <span>Ngữ cảnh</span>
-    </button>
-    <button class="tab-btn" data-p="4">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4"/><circle cx="15" cy="11" r="1" fill="currentColor"/><circle cx="17.5" cy="13" r="1" fill="currentColor"/></svg>
-      <span>Game</span>
-    </button>
+  <!-- Bottom 5-Dot Swipe Indicator (Original Luckfox C/LVGL Style) -->
+  <nav id="tabbar" aria-label="Vuốt chuyển trang">
+    <button class="tab-btn active" data-p="0" aria-label="Growatt" title="Growatt"></button>
+    <button class="tab-btn" data-p="1" aria-label="Công tắc chính" title="Công tắc chính"></button>
+    <button class="tab-btn" data-p="2" aria-label="Tất cả thiết bị" title="Tất cả thiết bị"></button>
+    <button class="tab-btn" data-p="3" aria-label="Ngữ cảnh" title="Ngữ cảnh"></button>
+    <button class="tab-btn" data-p="4" aria-label="Nhạc YouTube" title="Nhạc YouTube"></button>
   </nav>
 
   <!-- Light Dimmer / RGB Modal -->
@@ -826,6 +934,8 @@ input, textarea, select { user-select: text; }
         <button class="action-btn" id="btnSysSaver">🌙 Bật màn chờ</button>
         <button class="action-btn" id="btnSysSettings">⚙ Cấu hình</button>
         <button class="action-btn" id="btnSysRefreshW">🌤 Cập nhật thời tiết</button>
+        <button class="action-btn" id="playBlocks">🧱 Game Xếp khối</button>
+        <button class="action-btn" id="playRacer">🏎 Game Đua xe</button>
       </div>
     </div>
   </div>
@@ -1149,6 +1259,8 @@ input, textarea, select { user-select: text; }
     else pager.classList.remove('dragging');
     pager.style.transform = 'translateX(' + (-state.page * 20) + '%)';
     dots.forEach((d, i) => d.classList.toggle('active', i === state.page));
+    const sl = document.getElementById('tabSlider');
+    if (sl) sl.style.transform = 'translateX(' + (state.page * 100) + '%)';
     if (state.page === 0) requestAnimationFrame(drawPowerChart);
     if (state.page === 2) renderAllDevices();
     if (state.page === 4) requestAnimationFrame(drawGameThumbs);
@@ -1182,12 +1294,19 @@ input, textarea, select { user-select: text; }
       pager.classList.add('dragging');
       const pct = (-state.page * 20) + (dx / pagerWrap.clientWidth) * 20;
       pager.style.transform = 'translateX(' + pct + '%)';
+      const sl = document.getElementById('tabSlider');
+      if (sl) {
+        sl.classList.add('dragging');
+        const sPos = Math.max(0, Math.min(4, state.page - (dx / pagerWrap.clientWidth)));
+        sl.style.transform = 'translateX(' + (sPos * 100) + '%)';
+      }
     }
   });
   function endSwipe() {
     if (!swiping) return;
     swiping = false;
     pager.classList.remove('dragging');
+    const slEnd = document.getElementById('tabSlider'); if (slEnd) slEnd.classList.remove('dragging');
     if (lockedAxis === 'x') {
       if (swipeDx < -48 && state.page < 4) goPage(state.page + 1);
       else if (swipeDx > 48 && state.page > 0) goPage(state.page - 1);
@@ -1374,9 +1493,10 @@ input, textarea, select { user-select: text; }
       powerHistory.push(w);
       if (powerHistory.length > 30) powerHistory.shift();
       kwhToday += w / 3600000 * 3;
-      document.getElementById('pwNow').textContent = w.toLocaleString('vi-VN') + ' W';
-      document.getElementById('pwDay').textContent = fmtNum(kwhToday, 2) + ' kWh';
-      document.getElementById('pwVolt').textContent = (220 + Math.round(Math.random() * 4)) + ' V';
+      const setEl = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+      setEl('pwNow', w.toLocaleString('vi-VN') + ' W');
+      setEl('pwDay', fmtNum(kwhToday, 2) + ' kWh');
+      setEl('pwVolt', (220 + Math.round(Math.random() * 4)) + ' V');
     }
     const activeCnt = state.switches.filter(s => s.on).length;
     document.getElementById('sysActive').textContent = activeCnt + ' / ' + state.switches.length;
@@ -1386,6 +1506,7 @@ input, textarea, select { user-select: text; }
   }
   function drawPowerChart() {
     const canvas = document.getElementById('powerCanvas');
+    if (!canvas) return;
     const wrap = canvas.parentElement;
     if (!wrap || wrap.clientWidth < 10) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -1988,7 +2109,8 @@ input, textarea, select { user-select: text; }
       document.getElementById('btnResetDef').addEventListener('click', () => {
         state = JSON.parse(JSON.stringify(DEFAULT_STATE));
         saveState(); renderSwitches(); renderScenes(); renderSensors();
-    renderGrowatt(); renderSettingsTab();
+    renderGrowatt();
+    renderYtList(); renderSettingsTab();
         toast('Đã khôi phục mặc định');
       });
     }
@@ -1996,6 +2118,7 @@ input, textarea, select { user-select: text; }
 
   /* --- Game Thumbnails (Page 3) --- */
   function drawGameThumbs() {
+    if (!document.getElementById('thumbBlocks')) return;
     document.getElementById('bestBlocks').textContent = state.bestBlocks;
     document.getElementById('bestRacer').textContent = state.bestRacer;
 
@@ -2046,8 +2169,8 @@ input, textarea, select { user-select: text; }
     if (activeGame === 'blocks') startBlocks();
     else if (activeGame === 'racer') startRacer();
   });
-  document.getElementById('playBlocks').addEventListener('click', startBlocks);
-  document.getElementById('playRacer').addEventListener('click', startRacer);
+  document.getElementById('playBlocks').addEventListener('click', () => { document.getElementById('sysOverlay').classList.remove('open'); startBlocks(); });
+  document.getElementById('playRacer').addEventListener('click', () => { document.getElementById('sysOverlay').classList.remove('open'); startRacer(); });
 
   // --- Game 1: Xếp khối (Tetris) ---
   let tet = null;
@@ -2351,6 +2474,7 @@ input, textarea, select { user-select: text; }
     if (state.page === 2) renderAllDevices();
     if (seChanged && state.page === 0) renderSensors();
     renderGrowatt();
+    renderYtList();
     if (state.growatt) {
       let gwCh = false;
       list.forEach(st => {
@@ -2364,6 +2488,7 @@ input, textarea, select { user-select: text; }
         if ((state.growatt.gridEntity && st.entity_id === state.growatt.gridEntity) || (!state.growatt.gridEntity && /growatt.*grid|ac_voltage/.test(id))) { state.growatt.grid = num; gwCh = true; }
       });
       if (gwCh) renderGrowatt();
+    renderYtList();
     }
   }
 
@@ -2472,10 +2597,29 @@ input, textarea, select { user-select: text; }
     }
     if (bf) bf.style.width = Math.max(0, Math.min(100, Number(gwLive.soc || 0))) + '%';
 
-    // Sync Power card with REAL Growatt readings
-    setT('pwNow', loadNum + ' W');
-    setT('pwDay', fmtNum(gwLive.todayKwh || 0, 2) + ' kWh');
-    setT('pwVolt', (gridVNum || 220) + ' V');
+    // Update Animated Energy Flow Diagram & Today Summary pills
+    setT('flPvTxt', pvNum + ' W');
+    setT('flBatTxt', batNum + '%');
+    setT('flLoadTxt', loadNum + ' W');
+    setT('flGridTxt', (gwLive.gridW ? Math.round(gwLive.gridW) + ' W' : (gridVNum + ' V')));
+    setT('flInvMeta', (gwLive.devType || 'SPH-S') + (gwLive.invTemp ? ' • ' + Math.round(gwLive.invTemp) + '°C' : ''));
+    setT('gwUpdated', gwLive.updatedAt ? ('Cập nhật ' + gwLive.updatedAt) : 'Trực tuyến');
+    const setFlow = (id, cls, active) => {
+      const el = document.getElementById(id);
+      if (el) el.setAttribute('class', 'flow-line' + (active ? (' ' + cls) : ''));
+    };
+    setFlow('flPv', 'active-pv', Number(gwLive.pvW || 0) > 15);
+    setFlow('flBat', 'active-bat', Math.abs(Number(gwLive.battW || 0)) > 15 || Number(gwLive.soc || 0) > 0);
+    setFlow('flLoad', 'active-load', Number(gwLive.loadW || 0) > 15);
+    setFlow('flGrid', 'active-grid', Math.abs(Number(gwLive.gridW || 0)) > 15 || gridVNum > 100);
+
+    const todayK = Number(gwLive.todayKwh || 0);
+    const chgK = Number(gwLive.chgTodayKwh || 0);
+    const disK = Number(gwLive.disTodayKwh || 0);
+    const saveVnd = Math.round(todayK * 3000);
+    setT('gwTodayKwh', fmtNum(todayK, 1) + ' kWh');
+    setT('gwChgDis', fmtNum(chgK, 1) + ' / ' + fmtNum(disK, 1));
+    setT('gwSaveVnd', saveVnd >= 1000 ? (Math.round(saveVnd / 1000).toLocaleString('vi-VN') + 'k đ') : (saveVnd + ' đ'));
   }
 
   async function fetchGrowatt(force) {
@@ -2485,6 +2629,7 @@ input, textarea, select { user-select: text; }
       gwLive.valid = false;
       gwLive.status = 'Nhập mã khóa trong ⚙';
       renderGrowatt();
+    renderYtList();
       return false;
     }
     try {
@@ -2497,6 +2642,7 @@ input, textarea, select { user-select: text; }
         gwLive.valid = false;
         gwLive.status = 'Sai mã khóa (401)';
         renderGrowatt();
+    renderYtList();
         if (force) toast('Sai mã khóa truy cập — kiểm tra lại trong ⚙ → Chung');
         return false;
       }
@@ -2506,18 +2652,21 @@ input, textarea, select { user-select: text; }
         powerHistory.push(Math.round(Number(gwLive.loadW || 0)));
         if (powerHistory.length > 30) powerHistory.shift();
         renderGrowatt();
+    renderYtList();
         if (state.page === 0) drawPowerChart();
         if (force) toast('Đã cập nhật Biến tần Growatt (' + (gwLive.sn || 'OK') + ')');
         return true;
       } else {
         gwLive.status = (data && (data.status || data.error)) || 'Growatt chưa phản hồi';
         renderGrowatt();
+    renderYtList();
         if (force) toast(gwLive.status);
         return false;
       }
     } catch (err) {
       gwLive.status = 'Lỗi mạng Growatt';
       renderGrowatt();
+    renderYtList();
       if (force) toast('Không tải được Growatt: ' + (err.message || 'Lỗi mạng'));
       return false;
     }
@@ -2568,6 +2717,108 @@ input, textarea, select { user-select: text; }
   });
 
 
+
+  /* --- YouTube Music Player (/api/yt/search on binh-ebike-webapp + Direct Link) --- */
+  let ytPlaylist = [
+    { id: 'jfKfPfyJRdk', title: 'Lofi Hip Hop Radio — Nhạc thư giãn làm việc & học tập', channel: 'Lofi Girl', duration: 'LIVE' },
+    { id: '4xDzrJKXOOY', title: 'Synthwave Radio — Nhạc không lời chill buổi tối', channel: 'Lofi Girl', duration: 'LIVE' },
+    { id: 'DWcJFNfaw9c', title: 'Nhạc Không Lời Quán Cafe Nhẹ Nhàng Thư Giãn', channel: 'Chill Radio', duration: 'LIVE' }
+  ];
+  let ytCurIdx = -1;
+
+  function extractYoutubeId(text) {
+    const s = String(text || '').trim();
+    const m = s.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{11})/);
+    if (m) return m[1];
+    if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+    return '';
+  }
+
+  function renderYtList() {
+    const list = document.getElementById('ytList');
+    if (!list) return;
+    list.innerHTML = '';
+    if (!ytPlaylist.length) {
+      list.innerHTML = '<div style="text-align:center;color:var(--dim);padding:16px;font-size:12.5px;">Chưa có bài hát nào. Hãy nhập từ khóa để tìm.</div>';
+      return;
+    }
+    ytPlaylist.forEach((it, idx) => {
+      const row = document.createElement('div');
+      row.className = 'yt-item' + (idx === ytCurIdx ? ' playing' : '');
+      row.innerHTML =
+        '<img class="yt-thumb" src="https://i.ytimg.com/vi/' + escapeAttr(it.id) + '/mqdefault.jpg" alt="">' +
+        '<div class="yt-meta"><div class="yt-t">' + escapeHtml(it.title) + '</div>' +
+        '<div class="yt-ch">' + escapeHtml(it.channel || 'YouTube') + (it.duration ? ' • ' + escapeHtml(it.duration) : '') + '</div></div>';
+      row.addEventListener('click', () => playYtIndex(idx));
+      list.appendChild(row);
+    });
+  }
+
+  function playYtIndex(idx) {
+    if (idx < 0 || idx >= ytPlaylist.length) return;
+    ytCurIdx = idx;
+    const it = ytPlaylist[idx];
+    const wrap = document.getElementById('ytFrameWrap');
+    wrap.innerHTML = '<iframe src="https://www.youtube.com/embed/' + encodeURIComponent(it.id) + '?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+    document.getElementById('ytNowTitle').textContent = '▶ ' + it.title;
+    renderYtList();
+  }
+
+  function stopYt() {
+    ytCurIdx = -1;
+    document.getElementById('ytFrameWrap').innerHTML = '<div class="yt-empty">⏹ Đã dừng phát nhạc YouTube</div>';
+    document.getElementById('ytNowTitle').textContent = 'Chưa phát bài nào';
+    renderYtList();
+  }
+
+  async function searchYoutube(q) {
+    const query = String(q || '').trim();
+    if (!query) return;
+    const directId = extractYoutubeId(query);
+    if (directId) {
+      ytPlaylist.unshift({ id: directId, title: 'Video YouTube (' + directId + ')', channel: 'Liên kết trực tiếp', duration: '' });
+      playYtIndex(0);
+      return;
+    }
+    const rawUrl = (state.haUrl || '').trim().replace(/\/+$/, '');
+    const token = (state.haToken || '').trim();
+    if (!rawUrl || !token) {
+      toast('Nhập mã khóa trong ⚙ → Chung để tìm nhạc YouTube (hoặc dán link YouTube trực tiếp)');
+      return;
+    }
+    toast('Đang tìm "' + query + '"...');
+    try {
+      const res = await fetch(rawUrl + '/api/yt/search?q=' + encodeURIComponent(query) + '&key=' + encodeURIComponent(token), {
+        headers: { 'X-App-Auth': token, 'Authorization': 'Bearer ' + token }
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (data && Array.isArray(data.items) && data.items.length) {
+        ytPlaylist = data.items;
+        ytCurIdx = -1;
+        renderYtList();
+        toast('Tìm thấy ' + data.items.length + ' bài hát');
+      } else {
+        toast('Không tìm thấy bài hát phù hợp');
+      }
+    } catch (err) {
+      toast('Lỗi tìm YouTube: ' + (err.message || 'Kiểm tra mã khóa trong ⚙'));
+    }
+  }
+
+  document.getElementById('btnYtSearch').addEventListener('click', () => searchYoutube(document.getElementById('ytQuery').value));
+  document.getElementById('ytQuery').addEventListener('keydown', e => { if (e.key === 'Enter') searchYoutube(e.target.value); });
+  document.getElementById('ytStop').addEventListener('click', stopYt);
+  document.getElementById('ytPrev').addEventListener('click', () => { if (ytPlaylist.length) playYtIndex((ytCurIdx - 1 + ytPlaylist.length) % ytPlaylist.length); });
+  document.getElementById('ytNext').addEventListener('click', () => { if (ytPlaylist.length) playYtIndex((ytCurIdx + 1) % ytPlaylist.length); });
+  document.querySelectorAll('#ytChips .f-chip').forEach(ch => {
+    ch.addEventListener('click', () => {
+      document.querySelectorAll('#ytChips .f-chip').forEach(b => b.classList.toggle('on', b === ch));
+      document.getElementById('ytQuery').value = ch.dataset.q;
+      searchYoutube(ch.dataset.q);
+    });
+  });
+
   /* --- Init --- */
   document.getElementById('app').addEventListener('pointerdown', () => { lastActivity = Date.now(); }, { passive: true });
   window.addEventListener('load', () => {
@@ -2577,6 +2828,7 @@ input, textarea, select { user-select: text; }
     renderSwitches();
     renderSensors();
     renderGrowatt();
+    renderYtList();
     renderScenes();
     renderWeather();
     drawGameThumbs();
@@ -2594,6 +2846,7 @@ input, textarea, select { user-select: text; }
       state.sensors[3].val = Math.max(400, Math.round(state.sensors[3].val + (Math.random() - 0.5) * 12));
       if (state.page === 0) renderSensors();
     renderGrowatt();
+    renderYtList();
       updatePowerNow();
     }, 3000);
     window.addEventListener('resize', () => {
