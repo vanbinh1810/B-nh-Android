@@ -22,7 +22,7 @@ public class MainActivity extends Activity {
         hideSystemUI();
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#0e1120"));
+        webView.setBackgroundColor(Color.parseColor("#0b0e1c"));
 
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
