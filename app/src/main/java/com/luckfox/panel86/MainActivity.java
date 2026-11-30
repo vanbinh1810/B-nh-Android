@@ -10,9 +10,25 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 
 public class MainActivity extends Activity {
     private WebView webView;
+
+    private String readAssetHtml(String name) {
+        try (InputStream is = getAssets().open(name);
+             ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            byte[] buf = new byte[8192];
+            int len;
+            while ((len = is.read(buf)) != -1) {
+                baos.write(buf, 0, len);
+            }
+            return baos.toString("UTF-8");
+        } catch (Exception e) {
+            return "<html><body style='background:#0b0e1c;color:#fff;padding:24px;'>Loi nap giao dien: " + e.getMessage() + "</body></html>";
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -36,7 +52,10 @@ public class MainActivity extends Activity {
 
         webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient());
-        webView.loadUrl("file:///android_asset/index.html");
+
+        // Load with HTTPS baseURL so YouTube embed receives a valid Referer header (fixes Error 153)
+        String html = readAssetHtml("index.html");
+        webView.loadDataWithBaseURL("https://binh-ebike-webapp.pages.dev/", html, "text/html", "UTF-8", null);
         setContentView(webView);
     }
 
