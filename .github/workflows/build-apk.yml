@@ -18,16 +18,62 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
+      - name: Build & Sign APK (Direct Android SDK)
+        run: |
+          set -e
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          PLATFORM=$(ls -d "$SDK"/platforms/android-* | sort -V | tail -n 1)
+          BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -n 1)
+          echo "Using $PLATFORM and $BT"
 
-      - name: Build Debug APK
-        run: gradle assembleDebug
+          grep -q 'package=' app/src/main/AndroidManifest.xml || \
+            sed -i 's|<manifest |<manifest package="com.luckfox.panel86" |' app/src/main/AndroidManifest.xml
+
+          mkdir -p build/obj build/dex
+
+          "$BT/aapt2" link \
+            -I "$PLATFORM/android.jar" \
+            --manifest app/src/main/AndroidManifest.xml \
+            -A app/src/main/assets \
+            --min-sdk-version 24 \
+            --target-sdk-version 34 \
+            --version-code 1 \
+            --version-name 1.0 \
+            -o build/unsigned.apk
+
+          javac -source 11 -target 11 \
+            -cp "$PLATFORM/android.jar" \
+            -d build/obj \
+            app/src/main/java/com/luckfox/panel86/MainActivity.java
+
+          "$BT/d8" --min-api 24 \
+            --lib "$PLATFORM/android.jar" \
+            --output build/dex \
+            build/obj/com/luckfox/panel86/*.class
+
+          (cd build/dex && zip -u ../unsigned.apk classes.dex)
+
+          "$BT/zipalign" -f -p 4 build/unsigned.apk build/aligned.apk
+
+          keytool -genkeypair -noprompt \
+            -keystore build/debug.keystore \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Luckfox86,O=Android,C=VN"
+
+          "$BT/apksigner" sign \
+            --ks build/debug.keystore \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --out build/luckfox-86-panel.apk \
+            build/aligned.apk
+
+          "$BT/apksigner" verify build/luckfox-86-panel.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: luckfox-86-panel-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: build/luckfox-86-panel.apk
