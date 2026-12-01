@@ -684,6 +684,11 @@ input, textarea, select { user-select: text; }
 .yt-mini-btn.del { color: #f87171; }
 
 
+.sb-btn.wake-on {
+  background: rgba(34,197,94,.22); border-color: rgba(34,197,94,.65); color: #86efac;
+  box-shadow: 0 0 10px rgba(34,197,94,.35);
+}
+
 /* Gemini AI Assistant Overlay */
 .sb-btn.gemini {
   background: linear-gradient(135deg, rgba(56,189,248,.22), rgba(168,85,247,.25));
@@ -749,6 +754,7 @@ input, textarea, select { user-select: text; }
       <span class="sb-ha-dot demo" id="sbHaDot" title="Chế độ mô phỏng cục bộ"></span>
     </div>
     <div class="sb-right">
+      <button class="sb-btn" id="btnWake" title="Nghe gọi rảnh tay (Bình ơi / Em ơi / Alexa)" aria-label="Nghe gọi rảnh tay">🎙</button>
       <button class="sb-btn gemini" id="btnGemini" title="Trợ lý Gemini" aria-label="Trợ lý Gemini">✨ AI</button>
       <button class="sb-btn" id="btnSaver" title="Bật chế độ chờ" aria-label="Chế độ chờ">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1030,7 +1036,7 @@ input, textarea, select { user-select: text; }
         <div class="sys-card">
           <h4>Thời gian chạy (Uptime)</h4>
           <div class="sys-big" style="color:var(--good);" id="sysUptime">00:00:00</div>
-          <div class="sys-sub" id="sysPlatform">Android Touch Web UI<br>Tương thích 86 Panel</div>
+          <div class="sys-sub" id="sysPlatform">Android Touch Web UI v2.5<br>Tương thích 86 Panel</div>
         </div>
         <div class="sys-card">
           <h4>Thiết bị đang bật</h4>
@@ -1111,14 +1117,17 @@ input, textarea, select { user-select: text; }
         <button id="gemSaveInlineKey" style="padding:7px 12px;border-radius:10px;border:0;background:#0284c7;color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;">Lưu</button>
       </div>
       <div class="gem-bar">
+        <button class="yt-pill" id="gemWakeToggle">🎙 Nghe gọi: TẮT</button>
         <button class="yt-pill" id="gemSpeakPhone">🔈 Đọc trên máy</button>
         <button class="yt-pill" id="gemSpeakR1">🔊 Đọc loa R1</button>
+        <button class="yt-pill gem-q" data-q="Đọc thông tin tổng hợp hôm nay">📋 Đọc tổng hợp</button>
+        <button class="yt-pill gem-q" data-q="Mở nhạc thư giãn không lời">🎵 Mở nhạc</button>
         <button class="yt-pill gem-q" data-q="Báo cáo nhanh tình hình điện mặt trời Growatt và các thiết bị đang bật">☀ Báo cáo điện</button>
-        <button class="yt-pill gem-q" data-q="Thời tiết Huế hôm nay thế nào, có nên bật sạc xe không?">🌤 Thời tiết</button>
       </div>
       <div class="gem-chat" id="gemChat"></div>
       <div class="gem-input-row">
-        <input type="text" id="gemInput" placeholder="Hỏi Gemini bất cứ điều gì...">
+        <button id="gemMic" title="Nói lệnh giọng nói" style="padding:0 12px;border-radius:12px;border:1px solid rgba(56,189,248,.45);background:rgba(56,189,248,.16);color:#38bdf8;font-size:16px;cursor:pointer;flex:none;">🎙</button>
+        <input type="text" id="gemInput" placeholder="Nói hoặc nhập: Mở nhạc..., Đọc tổng hợp, Bật đèn...">
         <button id="gemSend">Gửi</button>
       </div>
     </div>
@@ -1235,28 +1244,42 @@ input, textarea, select { user-select: text; }
     gemApiKey: '',
     gemSpeakPhone: false,
     gemSpeakR1: false,
+    wakeEnabled: false,
+    wakeWords: 'bình ơi, em ơi, alexa, trợ lý ơi',
     ytMusicMode: true,
     yt4gMode: false,
     r1Bridge: false,
     ytShuffle: false,
     ytAutoNext: true,
     savedPlaylist: [],
+    swLayoutVer: 2,
     switches: [
-      { id: 'sw1', entity: 'light.den_thuy_idol', name: 'Đèn Thủy Idol', icon: 'lightbulb', on: false, dimmable: true, bri: 90, hue: 40, sat: 90, watts: 45 },
-      { id: 'sw2', entity: 'switch.sac_xe_16a', name: 'Sạc Xe 16A', icon: 'power-socket', on: false, dimmable: false, watts: 1200 },
-      { id: 'sw3', entity: 'switch.sac_xe_tiem', name: 'Sạc Xe Tiệm', icon: 'power-socket', on: false, dimmable: false, watts: 500 },
-      { id: 'sw4', entity: 'switch.sac_xe_ba_me', name: 'Sạc Xe Ba Mẹ', icon: 'power-socket', on: false, dimmable: false, watts: 500 },
-      { id: 'sw5', entity: 'switch.sac_dt_p_ngu', name: 'Sạc ĐT P.Ngủ', icon: 'power-socket', on: true, dimmable: false, watts: 25 },
-      { id: 'sw6', entity: 'switch.nong_lanh_tiem', name: 'Nóng Lạnh Tiệm', icon: 'water-boiler', on: false, dimmable: false, watts: 1500 },
-      { id: 'sw7', entity: 'switch.nong_lanh_bm', name: 'Nóng Lạnh BM', icon: 'water-boiler', on: false, dimmable: false, watts: 1500 },
-      { id: 'sw8', entity: 'switch.chot_cua', name: 'Chốt Cửa', icon: 'curtains', on: false, dimmable: false, watts: 15 },
-      { id: 'sw9', entity: 'switch.quat_nlmt', name: 'Quạt NLMT', icon: 'fan', on: false, dimmable: false, watts: 55 }
+      { id: 'sw1', entity: 'light.den_san_phai',  deviceId: 'eb27c3236a4b32c103hgad', dpCode: 'switch_1', name: 'Đèn Sân Phải',  icon: 'lightbulb',    on: false, dimmable: false, watts: 35 },
+      { id: 'sw2', entity: 'light.san_truoc',     deviceId: 'eb27c3236a4b32c103hgad', dpCode: 'switch_2', name: 'Sân Trước',     icon: 'lightbulb',    on: false, dimmable: false, watts: 35 },
+      { id: 'sw3', entity: 'light.gara',          deviceId: 'eb27c3236a4b32c103hgad', dpCode: 'switch_3', name: 'Gara',          icon: 'lightbulb',    on: false, dimmable: false, watts: 40 },
+      { id: 'sw4', entity: 'light.p_khach_chinh', deviceId: 'ebc9fb0e0b1cb04f29abvx', dpCode: 'switch_3', name: 'P.Khách Chính', icon: 'lightbulb',    on: false, dimmable: false, watts: 45 },
+      { id: 'sw5', entity: 'light.phong_khach',   deviceId: 'ebc9fb0e0b1cb04f29abvx', dpCode: 'switch_2', name: 'Phòng Khách',   icon: 'lightbulb',    on: false, dimmable: false, watts: 40 },
+      { id: 'sw6', entity: 'light.zigbee_bep',    deviceId: 'eb4d5a5082af0bd89c1ilf', dpCode: 'switch_1', name: 'Zigbee Bếp',    icon: 'lightbulb',    on: false, dimmable: false, watts: 30 },
+      { id: 'sw7', entity: 'switch.chot_cua',     deviceId: 'eb014cd91b69e6dac04t5h', dpCode: 'switch_1', name: 'Chốt Cửa',      icon: 'curtains',     on: false, dimmable: false, watts: 15 },
+      { id: 'sw8', entity: 'switch.sac_xe_tiem',  deviceId: 'eba9e6b1df344cb74abmpi', dpCode: 'switch_1', name: 'Sạc Xe Tiệm',   icon: 'power-socket', on: false, dimmable: false, watts: 500 },
+      { id: 'sw9', entity: 'switch.bat_nlmt',     deviceId: 'eb17d50251b3be894btgm7', dpCode: 'switch_1', name: 'Bật NLMT',      icon: 'power-socket', on: false, dimmable: false, watts: 20 }
     ],
     extraDevices: [
-      { entity: 'switch.quat_220v', name: 'Quạt 220V', icon: 'fan', on: false },
-      { entity: 'switch.bat_nlmt', name: 'Bật NLMT', icon: 'power-socket', on: false },
-      { entity: 'switch.nlmt', name: 'NLMT', icon: 'power-socket', on: false },
-      { entity: 'switch.tv_phong_khach', name: 'TV Phòng Khách', icon: 'movie', on: false }
+      { entity: 'light.phong_ngu_moi',  deviceId: 'eb4d5a5082af0bd89c1ilf', dpCode: 'switch_3',   name: 'Phòng Ngủ Mới',  icon: 'lightbulb',    on: false },
+      { entity: 'light.den_p_ngu_rgb',  deviceId: 'eb16e7f07dd60e396dur8s', dpCode: 'switch_led', name: 'Đèn P.Ngủ RGB',  icon: 'lightbulb',    on: false },
+      { entity: 'light.den_p_ngu',      deviceId: 'ebe93e8ac44f0b6e92it4i', dpCode: 'switch_led', name: 'Đèn P.Ngủ',      icon: 'lightbulb',    on: false },
+      { entity: 'light.nha_ve_sinh',    deviceId: 'eb4d5a5082af0bd89c1ilf', dpCode: 'switch_2',   name: 'Nhà Vệ Sinh',    icon: 'lightbulb',    on: false },
+      { entity: 'light.den_hac_giay',   deviceId: 'eb7724ae792e64a7b5ggjh', dpCode: 'switch_led', name: 'Đèn Hắc Giấy',   icon: 'lightbulb',    on: false },
+      { entity: 'light.den_thuy_idol',  deviceId: 'eb43121e8e477aa31abvsu', dpCode: 'switch_led', name: 'Đèn Thúy Idol',  icon: 'lightbulb',    on: false },
+      { entity: 'switch.sac_xe_16a',    deviceId: 'eb91c9ec8fce094a9dsgz2', dpCode: 'switch_1',   name: 'Sạc Xe 16A',     icon: 'power-socket', on: false },
+      { entity: 'switch.sac_xe_ba_me',  deviceId: 'eba9af20427fd1669aefjt', dpCode: 'switch_1',   name: 'Sạc Xe Ba Mẹ',   icon: 'power-socket', on: false },
+      { entity: 'switch.sac_dt_p_ngu',  deviceId: 'eb6bed84166a0355a3ybnn', dpCode: 'switch_1',   name: 'Sạc ĐT P.Ngủ',   icon: 'power-socket', on: false },
+      { entity: 'switch.nong_lanh_tiem',deviceId: 'eb2974ec30c212d46790fp', dpCode: 'switch_1',   name: 'Nóng Lạnh Tiệm', icon: 'water-boiler', on: false },
+      { entity: 'switch.nong_lanh_bm',  deviceId: 'eb336dfe6725058d34fv2a', dpCode: 'switch_1',   name: 'Nóng Lạnh BM',   icon: 'water-boiler', on: false },
+      { entity: 'switch.quat_nlmt',     deviceId: 'eb03fd910cab6fb07b8ogf', dpCode: 'switch_1',   name: 'Quạt NLMT',      icon: 'fan',          on: false },
+      { entity: 'switch.quat_220v',     deviceId: 'eb3684d9a63496a938q2ze', dpCode: 'switch_1',   name: 'Quạt 220V',      icon: 'fan',          on: false },
+      { entity: 'switch.nlmt',          deviceId: 'ebc9fb0e0b1cb04f29abvx', dpCode: 'switch_1',   name: 'NLMT',           icon: 'power-socket', on: false },
+      { entity: 'switch.tv_phong_khach',deviceId: 'eb029d9f5681e97528hgy4', dpCode: 'switch_1',   name: 'TV Phòng Khách', icon: 'movie',        on: false }
     ],
     scenes: [
       {
@@ -1364,7 +1387,13 @@ input, textarea, select { user-select: text; }
       const raw = localStorage.getItem('luckfox86_android_v5');
       if (raw) {
         const parsed = JSON.parse(raw);
-        return Object.assign({}, DEFAULT_STATE, parsed);
+        const merged = Object.assign({}, DEFAULT_STATE, parsed);
+        if (!parsed.swLayoutVer || parsed.swLayoutVer < DEFAULT_STATE.swLayoutVer) {
+          merged.switches = JSON.parse(JSON.stringify(DEFAULT_STATE.switches));
+          merged.extraDevices = JSON.parse(JSON.stringify(DEFAULT_STATE.extraDevices));
+          merged.swLayoutVer = DEFAULT_STATE.swLayoutVer;
+        }
+        return merged;
       }
     } catch (e) {}
     return JSON.parse(JSON.stringify(DEFAULT_STATE));
@@ -1674,7 +1703,7 @@ input, textarea, select { user-select: text; }
   function renderAllDevices() {
     const wrap = document.getElementById('allList');
     if (!wrap) return;
-    const q = (document.getElementById('allSearch')?.value || '').trim().toLowerCase();
+    const _asEl = document.getElementById('allSearch'); const q = ((_asEl && _asEl.value) || '').trim().toLowerCase();
     const list = getAllControllableList().filter(d => {
       const text = (d.name + ' ' + d.entity).toLowerCase();
       if (q && !text.includes(q)) return false;
@@ -1877,7 +1906,7 @@ input, textarea, select { user-select: text; }
       document.getElementById('svTime').textContent = timeStr;
       document.getElementById('svDate').textContent = DAYS_VI[now.getDay()] + ', ' + now.getDate() + ' tháng ' + (now.getMonth() + 1);
     }
-    if (document.getElementById('sysOverlay')?.classList.contains('open')) {
+    const _soEl = document.getElementById('sysOverlay'); if (_soEl && _soEl.classList.contains('open')) {
       const upSec = Math.floor((Date.now() - startTime) / 1000);
       const uh = String(Math.floor(upSec / 3600)).padStart(2, '0');
       const um = String(Math.floor((upSec % 3600) / 60)).padStart(2, '0');
@@ -1998,6 +2027,8 @@ input, textarea, select { user-select: text; }
         '<input class="cfg-full" id="cfgHaTok" type="password" placeholder="Nhập mã khóa / Token (giống trên Lily R1)" value="' + escapeAttr(state.haToken || '') + '">' +
         '<input class="cfg-full" id="cfgR1Host" placeholder="Địa chỉ Loa Phicomm R1 (VD: binhsmarthome.ddns.net:8088)" value="' + escapeAttr(state.r1Host || 'binhsmarthome.ddns.net:8088') + '">' +
         '<input class="cfg-full" id="cfgGemKey" type="password" placeholder="Gemini API Key (để trống nếu đã cài sẵn trên Cloudflare)" value="' + escapeAttr(state.gemApiKey || '') + '">' +
+        '<div style="font-size:11px;color:var(--dim);margin-top:4px;">Từ khóa gọi rảnh tay (ngăn cách bằng dấu phẩy):</div>' +
+        '<input class="cfg-full" id="cfgWakeWords" type="text" placeholder="bình ơi, em ơi, alexa, trợ lý ơi" value="' + escapeAttr(state.wakeWords || 'bình ơi, em ơi, alexa, trợ lý ơi') + '">' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' +
         '<button class="cfg-btn primary" id="cfgConnHa">Kết nối & Kiểm tra</button>' +
         '<button class="cfg-btn" id="cfgAutoLoad">Tự nạp 9 thiết bị đầu</button>' +
@@ -2020,7 +2051,7 @@ input, textarea, select { user-select: text; }
         state.haUrl = document.getElementById('cfgHaUrl').value.trim();
         state.haToken = document.getElementById('cfgHaTok').value.trim();
         const r1El = document.getElementById('cfgR1Host'); if (r1El && r1El.value.trim()) state.r1Host = r1El.value.trim();
-        const gkEl = document.getElementById('cfgGemKey'); if (gkEl) state.gemApiKey = gkEl.value.trim();
+        const gkEl = document.getElementById('cfgGemKey'); if (gkEl) state.gemApiKey = gkEl.value.trim(); const wwEl = document.getElementById('cfgWakeWords'); if (wwEl && wwEl.value.trim()) state.wakeWords = wwEl.value.trim();
         saveState();
         const ok = await haFetchStates(true);
         fetchGrowatt(true);
@@ -2031,7 +2062,7 @@ input, textarea, select { user-select: text; }
         state.haUrl = document.getElementById('cfgHaUrl').value.trim();
         state.haToken = document.getElementById('cfgHaTok').value.trim();
         const r1El = document.getElementById('cfgR1Host'); if (r1El && r1El.value.trim()) state.r1Host = r1El.value.trim();
-        const gkEl = document.getElementById('cfgGemKey'); if (gkEl) state.gemApiKey = gkEl.value.trim();
+        const gkEl = document.getElementById('cfgGemKey'); if (gkEl) state.gemApiKey = gkEl.value.trim(); const wwEl = document.getElementById('cfgWakeWords'); if (wwEl && wwEl.value.trim()) state.wakeWords = wwEl.value.trim();
         saveState();
         if (!haEntities.length) await haFetchStates(false);
         const ctrl = haEntities.filter(e => /^(light|switch|fan|climate|cover)\./.test(e.entity_id || ''));
@@ -2565,11 +2596,15 @@ input, textarea, select { user-select: text; }
       if (!isNaN(num)) { se.val = num; seChanged = true; }
     });
 
+    (state.extraDevices || []).forEach(ex => {
+      const st = byId[ex.entity];
+      if (!st) return;
+      const isOn = (st.state === 'on' || st.state === 'open' || st.state === 'cool' || st.state === 'heat');
+      if (ex.on !== isOn) ex.on = isOn;
+    });
     if (swChanged) { renderSwitches(); updatePowerNow(); }
     if (state.page === 2) renderAllDevices();
     if (seChanged && state.page === 0) renderSensors();
-    renderGrowatt();
-    renderYtList();
     if (state.growatt) {
       let gwCh = false;
       list.forEach(st => {
@@ -2583,7 +2618,6 @@ input, textarea, select { user-select: text; }
         if ((state.growatt.gridEntity && st.entity_id === state.growatt.gridEntity) || (!state.growatt.gridEntity && /growatt.*grid|ac_voltage/.test(id))) { state.growatt.grid = num; gwCh = true; }
       });
       if (gwCh) renderGrowatt();
-    renderYtList();
     }
   }
 
@@ -2619,13 +2653,69 @@ input, textarea, select { user-select: text; }
     }
   }
 
+  function resolveTuyaTarget(eid) {
+    if (!eid) return null;
+    const sw = (state.switches || []).find(s => s.entity === eid && s.deviceId);
+    if (sw) return { deviceId: sw.deviceId, dpCode: sw.dpCode || 'switch_1', name: sw.name || eid };
+    const ex = (state.extraDevices || []).find(s => s.entity === eid && s.deviceId);
+    if (ex) return { deviceId: ex.deviceId, dpCode: ex.dpCode || 'switch_1', name: ex.name || eid };
+    const he = (haEntities || []).find(e => e.entity_id === eid && e.attributes && e.attributes.device_id);
+    if (he) return { deviceId: he.attributes.device_id, dpCode: he.attributes.dp_code || 'switch_1', name: he.attributes.friendly_name || eid };
+    return null;
+  }
+
   async function haCallService(domain, service, data) {
     const rawUrl = (state.haUrl || '').trim().replace(/\/+$/, '');
     const token = (state.haToken || '').trim();
     if (!rawUrl || !haConnected) return false;
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) { headers['Authorization'] = 'Bearer ' + token; headers['X-App-Auth'] = token; }
+    const eid = data && data.entity_id;
+    const wantOn = (service === 'turn_on' || service === 'on');
+    const tuya = resolveTuyaTarget(eid);
+
+    // Ưu tiên gọi trực tiếp /api/tuya/cmd (trả về lỗi thật từ Tuya + tự dò DP phụ khi cần)
+    if (tuya && (service === 'turn_on' || service === 'turn_off')) {
+      try {
+        const res = await fetch(rawUrl + '/api/tuya/cmd', {
+          method: 'POST',
+          headers: headers,
+          body: JSON.stringify({ deviceId: tuya.deviceId, dpCode: tuya.dpCode, value: wantOn })
+        });
+        if (res.ok) {
+          const j = await res.json().catch(() => ({}));
+          if (j && j.ok) {
+            setTimeout(() => haFetchStates(false), 600);
+            return true;
+          }
+          // Dự phòng cho đèn RGB / LED (#7 Đèn P.Ngủ RGB) hoặc thiết bị dùng mã DP khác
+          const altCodes = tuya.dpCode === 'switch_led' ? ['switch_led', 'led_switch', 'switch_1'] : ['switch_1', 'switch', 'switch_led'];
+          for (const code of altCodes) {
+            try {
+              const r2 = await fetch(rawUrl + '/api/tuya/rgb', {
+                method: 'POST',
+                headers: headers,
+                body: JSON.stringify({ deviceId: tuya.deviceId, commands: [{ code: code, value: wantOn }] })
+              });
+              const j2 = await r2.json().catch(() => ({}));
+              if (j2 && j2.ok) {
+                setTimeout(() => haFetchStates(false), 600);
+                return true;
+              }
+            } catch (e2) {}
+          }
+          toast('Tuya lỗi (' + tuya.name + '): ' + ((j && j.error) || 'Thiết bị offline hoặc sai mã DP'));
+          setTimeout(() => haFetchStates(false), 500);
+          return false;
+        }
+      } catch (err) {
+        toast('Gửi lệnh Tuya thất bại: ' + (err.message || 'Lỗi mạng'));
+        return false;
+      }
+    }
+
+    if (!haConnected) return false;
     try {
-      const headers = { 'Content-Type': 'application/json' };
-      if (token) { headers['Authorization'] = 'Bearer ' + token; headers['X-App-Auth'] = token; }
       const res = await fetch(rawUrl + '/api/services/' + domain + '/' + service, {
         method: 'POST',
         headers: headers,
@@ -3207,49 +3297,260 @@ input, textarea, select { user-select: text; }
       : 'chưa kết nối dữ liệu trực tiếp';
     return 'Bạn là Trợ lý Gemini của nhà thông minh Bình Ebike Vinfast Huế. Trả lời tiếng Việt tự nhiên, ngắn gọn, thân thiện. ' +
       'Trạng thái hiện tại: Biến tần Growatt (' + gwText + '). Thiết bị đang bật: ' + (onDevs.length ? onDevs.join(', ') : 'không có') +
-      '. Thời tiết ' + (state.location?.name || 'Huế') + ': ' + Math.round(weatherData.temp) + '°C, ' + weatherData.desc + '.';
+      '. Thời tiết ' + ((state.location && state.location.name) || 'Huế') + ': ' + Math.round(weatherData.temp) + '°C, ' + weatherData.desc + '.';
   }
 
-  async function speakGemReply(text) {
-    const clean = String(text || '').replace(/[*#`_]/g, '').trim().slice(0, 200);
+  let ttsAudioQueue = [];
+  let ttsPlaying = false;
+  function playNextTtsChunk() {
+    if (ttsPlaying || !ttsAudioQueue.length) return;
+    const url = ttsAudioQueue.shift();
+    ttsPlaying = true;
+    try {
+      const audio = new Audio(url);
+      audio.onended = () => { ttsPlaying = false; playNextTtsChunk(); };
+      audio.onerror = () => { ttsPlaying = false; playNextTtsChunk(); };
+      audio.play().catch(() => { ttsPlaying = false; playNextTtsChunk(); });
+    } catch (e) { ttsPlaying = false; }
+  }
+
+  function splitTtsChunks(text, maxLen) {
+    const parts = String(text || '').replace(/[*#`_•]/g, ' ').replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+/);
+    const chunks = [];
+    let cur = '';
+    for (const p of parts) {
+      if ((cur + ' ' + p).trim().length <= maxLen) {
+        cur = (cur + ' ' + p).trim();
+      } else {
+        if (cur) chunks.push(cur);
+        if (p.length > maxLen) {
+          for (let i = 0; i < p.length; i += maxLen) chunks.push(p.slice(i, i + maxLen));
+          cur = '';
+        } else {
+          cur = p;
+        }
+      }
+    }
+    if (cur) chunks.push(cur);
+    return chunks.slice(0, 6);
+  }
+
+  async function speakGemReply(text, forceSpeak) {
+    const clean = String(text || '').replace(/[*#`_]/g, '').trim();
     if (!clean) return;
     const rawUrl = (state.haUrl || '').trim().replace(/\/+$/, '');
     const token = (state.haToken || '').trim();
-    if (state.gemSpeakPhone && rawUrl && token) {
-      try {
-        const audio = new Audio(rawUrl + '/api/tts/google?q=' + encodeURIComponent(clean) + '&key=' + encodeURIComponent(token));
-        audio.play().catch(() => {});
-      } catch (e) {}
+    const shouldPhone = !!forceSpeak || !!state.gemSpeakPhone;
+    const shouldR1 = !!state.gemSpeakR1;
+    if (shouldPhone && window.AndroidSys && typeof window.AndroidSys.pauseWakeWord === 'function') { window.AndroidSys.pauseWakeWord(5000); }
+    if (shouldPhone) {
+      if (rawUrl && token && haConnected) {
+        const chunks = splitTtsChunks(clean, 175);
+        ttsAudioQueue = chunks.map(c => rawUrl + '/api/tts/google?q=' + encodeURIComponent(c) + '&key=' + encodeURIComponent(token));
+        ttsPlaying = false;
+        playNextTtsChunk();
+      } else if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(clean.slice(0, 450));
+          u.lang = 'vi-VN';
+          u.rate = 1.02;
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
     }
-    if (state.gemSpeakR1 && rawUrl && token) {
+    if (shouldR1 && rawUrl && token) {
       try {
         await fetch(rawUrl + '/api/r1/speak?key=' + encodeURIComponent(token), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-App-Auth': token, 'Authorization': 'Bearer ' + token },
-          body: JSON.stringify({ host: state.r1Host || 'binhsmarthome.ddns.net:8088', text: clean })
+          body: JSON.stringify({ host: state.r1Host || 'binhsmarthome.ddns.net:8088', text: clean.slice(0, 320) })
         });
       } catch (e) {}
     }
   }
 
+  async function runDailyBriefing() {
+    const now = new Date();
+    const hh = now.getHours();
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const greet = hh < 11 ? 'Chào buổi sáng' : (hh < 14 ? 'Chào buổi trưa' : (hh < 18 ? 'Chào buổi chiều' : 'Chào buổi tối'));
+    const dayStr = now.toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit' });
+    const g = state.growatt || {};
+    const allDevs = getAllControllableList();
+    const onDevs = allDevs.filter(d => d.on);
+    const onNames = onDevs.slice(0, 5).map(d => d.name).join(', ');
+    const wLoc = (state.location && state.location.name) || 'Huế';
+    const wTxt = weatherData
+      ? `${Math.round(weatherData.temp)} độ C, ${weatherData.desc || 'ổn định'}`
+      : 'chưa cập nhật';
+
+    let marketLine = '';
+    const rawUrl = (state.haUrl || '').trim().replace(/\/+$/, '');
+    const token = (state.haToken || '').trim();
+    if (rawUrl && token && haConnected) {
+      const hdr = { 'X-App-Auth': token, 'Authorization': 'Bearer ' + token };
+      try {
+        const [goldR, fuelR] = await Promise.all([
+          fetch(rawUrl + '/api/gold?key=' + encodeURIComponent(token), { headers: hdr }).then(r => r.ok ? r.json() : null).catch(() => null),
+          fetch(rawUrl + '/api/fuel?key=' + encodeURIComponent(token), { headers: hdr }).then(r => r.ok ? r.json() : null).catch(() => null)
+        ]);
+        const bits = [];
+        const gItem = goldR && goldR.duyMong && goldR.duyMong.items && goldR.duyMong.items[0];
+        if (gItem && gItem.sell) {
+          bits.push('vàng Duy Mong bán ra ' + (Number(gItem.sell) / 1000000).toFixed(2) + ' triệu một chỉ');
+        }
+        const fItem = fuelR && fuelR.items && fuelR.items[0];
+        if (fItem && fItem.v1) {
+          bits.push('xăng RON 95 ' + Number(fItem.v1).toLocaleString('vi-VN') + ' đồng một lít');
+        }
+        if (bits.length) marketLine = '\n💰 Thị trường: ' + bits.join(', ') + '.';
+      } catch (e) {}
+    }
+
+    const summary =
+      `${greet} anh Bình! Hiện là ${hh}:${mm}, ${dayStr}.` +
+      `\n🌤 Thời tiết ${wLoc}: ${wTxt}.` +
+      `\n☀ Điện mặt trời Growatt: PV đang phát ${Math.round(g.pv || 0)} W, pin lưu trữ ${Math.round(g.bat || 0)}%, tải tiêu thụ ${Math.round(g.load || 0)} W, sản lượng hôm nay ${Number(g.todayKwh || 0).toFixed(1)} kWh.` +
+      `\n🏠 Thiết bị trong nhà: đang bật ${onDevs.length}/${allDevs.length} công tắc` +
+      (onDevs.length ? ` (${onNames}${onDevs.length > 5 ? '...' : ''}).` : '.') +
+      marketLine;
+    return summary;
+  }
+
+  async function handleAssistantMusicCommand(query, forceR1) {
+    const q = String(query || '').trim() || 'nhạc trẻ thư giãn';
+    const rawUrl = (state.haUrl || '').trim().replace(/\/+$/, '');
+    const token = (state.haToken || '').trim();
+    const useR1 = !!forceR1 || !!state.r1Bridge;
+
+    if (useR1 && rawUrl && token) {
+      try {
+        await fetch(rawUrl + '/api/r1/cmd?key=' + encodeURIComponent(token), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-App-Auth': token, 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({ host: state.r1Host || 'binhsmarthome.ddns.net:8088', action: 'play', query: q, source: 'youtube' })
+        });
+        return '🔊 Đã gửi lệnh phát "' + q + '" lên Loa Phicomm R1!';
+      } catch (e) {}
+    }
+
+    const ytInp = document.getElementById('ytQuery');
+    if (ytInp) ytInp.value = q;
+    ytSubTab = 'search';
+    document.getElementById('gemOverlay').classList.remove('open');
+    goPage(4, true);
+
+    if (rawUrl && token && haConnected) {
+      try {
+        const res = await fetch(rawUrl + '/api/yt/search?q=' + encodeURIComponent(q) + '&key=' + encodeURIComponent(token), {
+          headers: { 'X-App-Auth': token, 'Authorization': 'Bearer ' + token }
+        });
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.items) && data.items.length) {
+          ytPlaylist = data.items;
+          renderYtList();
+          playYtIndex(0);
+          return '🎵 Đang mở bài: ' + data.items[0].title;
+        }
+      } catch (e) {}
+    }
+    if (typeof searchYoutube === 'function') searchYoutube(q);
+    return '🎵 Đã mở mục Nhạc YouTube và tìm: "' + q + '"';
+  }
+
+  async function tryLocalAssistantCommand(text) {
+    const norm = String(text || '').toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').trim();
+
+    // 1. Đọc thông tin tổng hợp / báo cáo hôm nay
+    if (/(tong hop|bao cao hom nay|diem tin|chao buoi sang|thong tin hom nay|doc bao cao)/.test(norm)) {
+      const msg = await runDailyBriefing();
+      gemHistory.push({ role: 'model', text: msg });
+      renderGemChat();
+      speakGemReply(msg, true);
+      return true;
+    }
+
+    // 2. Điều khiển nhạc: dừng / tắt / bài tiếp
+    if (/(tat nhac|dung nhac|stop nhac)/.test(norm)) {
+      const fr = document.getElementById('ytPlayerFrame');
+      if (fr) fr.src = 'about:blank';
+      notifyBgAudio(false);
+      const reply = '⏹ Đã dừng phát nhạc rồi ạ.';
+      gemHistory.push({ role: 'model', text: reply });
+      renderGemChat();
+      speakGemReply(reply, false);
+      return true;
+    }
+    if (/(bai tiep|chuyen bai|next nhac|qua bai)/.test(norm)) {
+      if (typeof nextYt === 'function') nextYt(1);
+      const reply = '⏭ Đã chuyển sang bài tiếp theo.';
+      gemHistory.push({ role: 'model', text: reply });
+      renderGemChat();
+      return true;
+    }
+
+    // 3. Mở nhạc / phát bài hát
+    const mPlay = text.match(/(?:mở|phát|bật|nghe|tìm)\s+(?:nhạc|bài\s*hát|bài|ca\s*khúc|video|youtube)\s*(.*)/i);
+    if (mPlay) {
+      const wantR1 = /loa\s*r1|phicomm/i.test(text);
+      const q = (mPlay[1] || '').replace(/(?:trên|qua)\s*(?:loa\s*r1|phicomm\s*r1)/ig, '').trim() || 'nhạc trẻ thư giãn';
+      const reply = await handleAssistantMusicCommand(q, wantR1);
+      gemHistory.push({ role: 'model', text: reply });
+      renderGemChat();
+      speakGemReply(reply, false);
+      return true;
+    }
+
+    // 4. Lệnh bật/tắt thiết bị hoặc kịch bản nhanh qua /api/voice
+    if (/^(bat|tat|mo|dong|ngat)\s+/.test(norm)) {
+      const rawUrl = (state.haUrl || '').trim().replace(/\/+$/, '');
+      const token = (state.haToken || '').trim();
+      if (rawUrl && token && haConnected) {
+        try {
+          const r = await fetch(rawUrl + '/api/voice?text=' + encodeURIComponent(text) + '&key=' + encodeURIComponent(token), {
+            headers: { 'X-App-Auth': token, 'Authorization': 'Bearer ' + token }
+          });
+          const j = await r.json().catch(() => null);
+          if (j && j.ok && j.answer) {
+            setTimeout(() => haFetchStates(false), 600);
+            gemHistory.push({ role: 'model', text: '✅ ' + j.answer });
+            renderGemChat();
+            speakGemReply(j.answer, false);
+            return true;
+          }
+        } catch (e) {}
+      }
+    }
+    return false;
+  }
+
   async function sendGeminiMsg(rawText) {
     const text = String(rawText || '').trim();
     if (!text || gemBusy) return;
-    const rawUrl = (state.haUrl || '').trim().replace(/\/+$/, '');
-    const token = (state.haToken || '').trim();
-    if (!rawUrl || !token) {
-      toast('Nhập mã khóa trong ⚙ → Chung để dùng Trợ lý Gemini');
-      return;
-    }
     gemBusy = true;
     const inp = document.getElementById('gemInput');
     if (inp) inp.value = '';
-    const histToSend = gemHistory.slice(-8);
     gemHistory.push({ role: 'user', text });
-    gemHistory.push({ role: 'model', text: '⏳ Gemini đang trả lời...' });
     renderGemChat();
 
     try {
+      const handled = await tryLocalAssistantCommand(text);
+      if (handled) return;
+
+      const rawUrl = (state.haUrl || '').trim().replace(/\/+$/, '');
+      const token = (state.haToken || '').trim();
+      if (!rawUrl || !token) {
+        gemHistory.push({ role: 'model', text: '⚠ Nhập mã khóa trong ⚙ → Chung để trò chuyện với Gemini AI (lệnh Mở nhạc / Đọc tổng hợp vẫn dùng được ngay).' });
+        renderGemChat();
+        return;
+      }
+
+      const histToSend = gemHistory.slice(-9, -1);
+      gemHistory.push({ role: 'model', text: '⏳ Gemini đang trả lời...' });
+      renderGemChat();
+
       const res = await fetch(rawUrl + '/api/gemini/chat?key=' + encodeURIComponent(token), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-App-Auth': token, 'Authorization': 'Bearer ' + token },
@@ -3257,15 +3558,31 @@ input, textarea, select { user-select: text; }
           message: text,
           history: histToSend,
           apiKey: state.gemApiKey || '',
-          systemPrompt: buildHomeSystemPrompt()
+          systemPrompt: buildHomeSystemPrompt() + ' Nếu người dùng muốn mở nhạc hãy trả lời kèm thẻ [PLAY_MUSIC:tên bài hát]. Nếu muốn đọc báo cáo tổng hợp kèm thẻ [READ_BRIEFING].'
         })
       });
       const data = await res.json();
       gemHistory.pop();
       if (data && data.ok && data.reply) {
-        gemHistory.push({ role: 'model', text: data.reply });
-        renderGemChat();
-        speakGemReply(data.reply);
+        let reply = String(data.reply);
+        const pm = reply.match(/\[PLAY_MUSIC:([^\]]+)\]/i);
+        const rb = /\[READ_BRIEFING\]/i.test(reply);
+        reply = reply.replace(/\[(?:PLAY_MUSIC:[^\]]+|READ_BRIEFING)\]/ig, '').trim();
+        if (reply) {
+          gemHistory.push({ role: 'model', text: reply });
+          renderGemChat();
+          speakGemReply(reply, false);
+        }
+        if (pm && pm[1]) {
+          const mRes = await handleAssistantMusicCommand(pm[1].trim(), false);
+          gemHistory.push({ role: 'model', text: mRes });
+          renderGemChat();
+        } else if (rb) {
+          const bMsg = await runDailyBriefing();
+          gemHistory.push({ role: 'model', text: bMsg });
+          renderGemChat();
+          speakGemReply(bMsg, true);
+        }
       } else {
         const errTxt = (data && data.error) || ('Lỗi HTTP ' + res.status);
         if (/api key/i.test(errTxt)) {
@@ -3276,13 +3593,213 @@ input, textarea, select { user-select: text; }
         renderGemChat();
       }
     } catch (err) {
-      gemHistory.pop();
+      if (gemHistory.length && gemHistory[gemHistory.length - 1].text.indexOf('⏳') === 0) gemHistory.pop();
       gemHistory.push({ role: 'model', text: '⚠ Không kết nối được máy chủ Gemini: ' + (err.message || 'Lỗi mạng') });
       renderGemChat();
     } finally {
       gemBusy = false;
     }
   }
+
+  // Nhận diện giọng nói (Native Android RecognizerIntent + Web Speech API fallback)
+  let webRec = null;
+  function startAssistantVoice() {
+    const micBtn = document.getElementById('gemMic');
+    if (window.AndroidSys && typeof window.AndroidSys.startVoiceInput === 'function') {
+      toast('🎙 Đang lắng nghe lệnh tiếng Việt...');
+      window.AndroidSys.startVoiceInput();
+      return;
+    }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      toast('Trình duyệt này chưa hỗ trợ micro — dùng trên APK Android để nói giọng nói');
+      return;
+    }
+    try {
+      if (webRec) { try { webRec.stop(); } catch (e) {} }
+      webRec = new SR();
+      webRec.lang = 'vi-VN';
+      webRec.interimResults = false;
+      webRec.maxAlternatives = 1;
+      if (micBtn) micBtn.style.background = 'rgba(239,68,68,.32)';
+      webRec.onresult = ev => {
+        const said = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : '';
+        if (said) window.__onVoiceResult(said);
+      };
+      webRec.onerror = () => { if (micBtn) micBtn.style.background = 'rgba(56,189,248,.16)'; toast('Không nghe rõ, bạn thử nói lại nhé'); };
+      webRec.onend = () => { if (micBtn) micBtn.style.background = 'rgba(56,189,248,.16)'; };
+      webRec.start();
+      toast('🎙 Đang lắng nghe...');
+    } catch (e) {
+      toast('Không bật được micro: ' + (e.message || ''));
+    }
+  }
+  window.__onVoiceResult = function(text) {
+    const said = String(text || '').trim();
+    if (!said) return;
+    document.getElementById('gemOverlay').classList.add('open');
+    const inp = document.getElementById('gemInput');
+    if (inp) inp.value = said;
+    sendGeminiMsg(said);
+  };
+  window.__onVoiceError = function(msg) {
+    toast('⚠ ' + (msg || 'Lỗi nhận diện giọng nói'));
+  };
+
+  /* --- Hands-Free Wake-Word ("Bình ơi" / "Em ơi" / "Alexa") --- */
+  let wakeArmedUntil = 0;
+  let lastWakeTriggerAt = 0;
+  let webWakeRec = null;
+
+  function normWakeText(s) {
+    return String(s || '').toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  function getWakeWordsList() {
+    const raw = (state.wakeWords || 'bình ơi, em ơi, alexa, trợ lý ơi');
+    return raw.split(',').map(x => normWakeText(x)).filter(Boolean);
+  }
+
+  function syncWakeUI() {
+    const sb = document.getElementById('btnWake');
+    const pill = document.getElementById('gemWakeToggle');
+    if (sb) {
+      sb.classList.toggle('wake-on', !!state.wakeEnabled);
+      sb.textContent = state.wakeEnabled ? '🎙 Bật' : '🎙';
+    }
+    if (pill) {
+      pill.classList.toggle('on', !!state.wakeEnabled);
+      pill.textContent = state.wakeEnabled ? '🎙 Nghe gọi: BẬT' : '🎙 Nghe gọi: TẮT';
+    }
+  }
+
+  function stopWebWake() {
+    if (webWakeRec) {
+      try { webWakeRec.onend = null; webWakeRec.stop(); } catch (e) {}
+      webWakeRec = null;
+    }
+  }
+
+  function startWebWake() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      state.wakeEnabled = false; saveState(); syncWakeUI();
+      toast('Trình duyệt không hỗ trợ nghe liên tục — tính năng này chạy gốc trên APK Android');
+      return;
+    }
+    stopWebWake();
+    try {
+      webWakeRec = new SR();
+      webWakeRec.lang = 'vi-VN';
+      webWakeRec.continuous = true;
+      webWakeRec.interimResults = true;
+      webWakeRec.onresult = ev => {
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          const r = ev.results[i];
+          const txt = r && r[0] ? r[0].transcript : '';
+          if (txt) window.__onWakeSpeech(txt, !!r.isFinal);
+        }
+      };
+      webWakeRec.onerror = () => {};
+      webWakeRec.onend = () => {
+        if (state.wakeEnabled) setTimeout(startWebWake, 1000);
+      };
+      webWakeRec.start();
+    } catch (e) {}
+  }
+
+  function setWakeMode(enabled, quiet) {
+    state.wakeEnabled = !!enabled;
+    saveState();
+    syncWakeUI();
+    if (window.AndroidSys && typeof window.AndroidSys.setWakeWordEnabled === 'function') {
+      window.AndroidSys.setWakeWordEnabled(!!enabled);
+      if (!quiet) toast(enabled ? '🎙 Đang nghe từ khóa: ' + (state.wakeWords || 'Bình ơi, Em ơi, Alexa') : 'Đã tắt nghe gọi rảnh tay');
+    } else {
+      if (enabled) {
+        startWebWake();
+        if (!quiet) toast('🎙 Đang nghe từ khóa: ' + (state.wakeWords || 'Bình ơi, Em ơi, Alexa'));
+      } else {
+        stopWebWake();
+        if (!quiet) toast('Đã tắt nghe gọi rảnh tay');
+      }
+    }
+  }
+
+  window.__onWakeStatus = function(active, msg) {
+    state.wakeEnabled = !!active;
+    syncWakeUI();
+    if (msg && !active) toast(msg);
+  };
+
+  window.__onWakeSpeech = function(rawText, isFinal) {
+    const raw = String(rawText || '').trim();
+    if (!raw) return;
+    const norm = normWakeText(raw);
+    const now = Date.now();
+
+    // Nếu đã vừa gọi "Bình ơi" / "Em ơi" trong 10 giây trước và giờ nhận câu lệnh hoàn chỉnh
+    if (isFinal && now < wakeArmedUntil && norm.length >= 2) {
+      wakeArmedUntil = 0;
+      lastWakeTriggerAt = now;
+      const sv = document.getElementById('saver');
+      if (sv && sv.classList.contains('open')) sv.classList.remove('open');
+      document.getElementById('gemOverlay').classList.add('open');
+      sendGeminiMsg(raw);
+      return;
+    }
+
+    const words = getWakeWordsList();
+    let matchedWord = '';
+    for (const w of words) {
+      if (norm === w || norm.indexOf(w) >= 0) { matchedWord = w; break; }
+    }
+    if (!matchedWord) return;
+
+    // Chờ câu hoàn chỉnh (isFinal) để lấy đủ lệnh đi kèm, ví dụ: "Bình ơi mở nhạc Lệ Quyên"
+    if (!isFinal) {
+      if (now - lastWakeTriggerAt > 2500) {
+        const sv = document.getElementById('saver');
+        if (sv && sv.classList.contains('open')) sv.classList.remove('open');
+      }
+      return;
+    }
+
+    if (now - lastWakeTriggerAt < 1800) return;
+    lastWakeTriggerAt = now;
+
+    // Tách phần lệnh đứng sau từ khóa
+    const idx = norm.indexOf(matchedWord);
+    const afterNorm = norm.slice(idx + matchedWord.length).trim();
+    let cmd = '';
+    if (afterNorm.length >= 2) {
+      // Cắt phần tương ứng từ chuỗi gốc có dấu tiếng Việt
+      const tokenCount = norm.slice(0, idx + matchedWord.length).trim().split(/\s+/).length;
+      const origWords = raw.split(/\s+/);
+      cmd = origWords.slice(tokenCount).join(' ').trim() || afterNorm;
+    }
+
+    const sv = document.getElementById('saver');
+    if (sv && sv.classList.contains('open')) sv.classList.remove('open');
+    document.getElementById('gemOverlay').classList.add('open');
+    playTone(880, 0.08, 'sine');
+
+    if (cmd) {
+      wakeArmedUntil = 0;
+      sendGeminiMsg(cmd);
+    } else {
+      wakeArmedUntil = now + 10000;
+      gemHistory.push({ role: 'model', text: '🎙 Dạ, anh nói lệnh đi ạ (Mở nhạc, Đọc tổng hợp, Bật/Tắt đèn...)' });
+      renderGemChat();
+      if (window.AndroidSys && typeof window.AndroidSys.pauseWakeWord === 'function') {
+        window.AndroidSys.pauseWakeWord(1600);
+      }
+      speakGemReply('Dạ, em nghe đây ạ!', true);
+    }
+  };
+
 
   document.getElementById('btnGemini').addEventListener('click', e => {
     e.stopPropagation();
@@ -3350,6 +3867,8 @@ input, textarea, select { user-select: text; }
         ? `${ramTxt} (${(st.ramUsedMb / 1024).toFixed(1)}/${(st.ramTotalMb / 1024).toFixed(1)}GB)`
         : ramTxt;
       elFps.textContent = `CPU ${cpuTxt} • RAM ${ramDetail} • ${tmpTxt} • Pin ${batTxt}`;
+      const elPlat = document.getElementById('sysPlatform');
+      if (elPlat) elPlat.innerHTML = st.src === 'android' ? 'Android Native Bridge ✓ (v2.5)<br>Đọc trực tiếp phần cứng' : 'Android Touch Web UI v2.5<br>Chế độ trình duyệt';
     }
   }
   window.__onAndroidStats = applyDeviceHwStats;
@@ -3392,6 +3911,7 @@ input, textarea, select { user-select: text; }
 
   /* --- Init --- */
   document.getElementById('app').addEventListener('pointerdown', () => { lastActivity = Date.now(); }, { passive: true });
+  try { updateDeviceHwStats(); } catch (e) {} // immediate
   window.addEventListener('load', () => {
     drawColorWheel();
     initPowerHistory();
@@ -3411,8 +3931,8 @@ input, textarea, select { user-select: text; }
     startHaPolling();
     setInterval(updateClock, 1000);
     setInterval(() => {
-      const svOpen = document.getElementById('saver')?.classList.contains('open');
-      const sysOpen = document.getElementById('sysOverlay')?.classList.contains('open');
+      const _svE = document.getElementById('saver'); const svOpen = !!(_svE && _svE.classList.contains('open'));
+      const _syE = document.getElementById('sysOverlay'); const sysOpen = !!(_syE && _syE.classList.contains('open'));
       if (svOpen || sysOpen) updateDeviceHwStats();
     }, 4000);
     window.addEventListener('resize', () => {
