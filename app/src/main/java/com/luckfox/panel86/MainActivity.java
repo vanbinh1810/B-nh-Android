@@ -9,8 +9,13 @@ import android.content.IntentFilter;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.BatteryManager;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
+import android.os.Process;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -28,10 +33,33 @@ import java.util.Locale;
 
 public class MainActivity extends Activity {
     private BgWebView webView;
+    private SysBridge sysBridge;
     private PowerManager.WakeLock bgWakeLock;
     private volatile boolean bgAudioActive = false;
+    private volatile boolean isResumed = false;
     private long lastCpuTotal = 0;
     private long lastCpuIdle = 0;
+    private long lastProcCpuMs = 0;
+    private long lastWallMs = 0;
+
+    private final Handler statsHandler = new Handler(Looper.getMainLooper());
+    private final Runnable statsPushRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (isResumed && webView != null && sysBridge != null) {
+                pushStatsToJs();
+                statsHandler.postDelayed(this, 4000);
+            }
+        }
+    };
+
+    private void pushStatsToJs() {
+        if (webView == null || sysBridge == null) return;
+        try {
+            String json = sysBridge.getStats();
+            webView.evaluateJavascript("if(window.__onAndroidStats)window.__onAndroidStats(" + json + ");", null);
+        } catch (Exception ignored) {}
+    }
 
     public class BgWebView extends WebView {
         public BgWebView(Context ctx) {
@@ -83,11 +111,26 @@ public class MainActivity extends Activity {
                     int scale = bi.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
                     if (lvl >= 0 && scale > 0) battPct = Math.round(lvl * 100f / scale);
                     int plugged = bi.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
-                    charging = plugged != 0;
+                    int status = bi.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+                    charging = (plugged != 0) || (status == BatteryManager.BATTERY_STATUS_CHARGING);
                     int t = bi.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0);
-                    tempC = t / 10.0;
+                    if (t > 0) tempC = t / 10.0;
                 }
             } catch (Exception ignored) {}
+
+            if (battPct < 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                try {
+                    BatteryManager bm = (BatteryManager) getSystemService(Context.BATTERY_SERVICE);
+                    if (bm != null) {
+                        int cap = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+                        if (cap >= 0 && cap <= 100) battPct = cap;
+                    }
+                } catch (Exception ignored) {}
+            }
+
+            if (tempC <= 0.1) {
+                tempC = readThermalTempC();
+            }
 
             long totalMb = 0;
             long usedMb = 0;
@@ -108,6 +151,22 @@ public class MainActivity extends Activity {
                 "{\"cpu\":%d,\"ramPct\":%d,\"ramUsedMb\":%d,\"ramTotalMb\":%d,\"tempC\":%.1f,\"battPct\":%d,\"charging\":%s}",
                 cpuPct, ramPct, usedMb, totalMb, tempC, battPct, charging ? "true" : "false"
             );
+        }
+
+        private double readThermalTempC() {
+            String[] paths = new String[] {
+                "/sys/class/thermal/thermal_zone0/temp",
+                "/sys/class/thermal/thermal_zone1/temp",
+                "/sys/class/thermal/thermal_zone2/temp"
+            };
+            for (String p : paths) {
+                long raw = readLongFile(p);
+                if (raw > 0) {
+                    double v = raw > 1000 ? (raw / 1000.0) : (raw > 100 ? (raw / 10.0) : (double) raw);
+                    if (v >= 10.0 && v <= 95.0) return v;
+                }
+            }
+            return 0.0;
         }
 
         private int readCpuUsage() {
@@ -138,12 +197,50 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) {}
 
             try {
-                long cur = readLongFile("/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq");
-                long max = readLongFile("/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq");
-                if (cur > 0 && max > 0) {
-                    int pct = (int) Math.round(cur * 100.0 / max);
-                    return Math.max(5, Math.min(100, pct));
+                int cores = Math.max(1, Runtime.getRuntime().availableProcessors());
+                int valid = 0;
+                double sumPct = 0.0;
+                for (int i = 0; i < Math.min(cores, 8); i++) {
+                    long cur = readLongFile("/sys/devices/system/cpu/cpu" + i + "/cpufreq/scaling_cur_freq");
+                    long max = readLongFile("/sys/devices/system/cpu/cpu" + i + "/cpufreq/cpuinfo_max_freq");
+                    if (cur > 0 && max > 0) {
+                        sumPct += (cur * 100.0 / max);
+                        valid++;
+                    }
                 }
+                if (valid > 0) {
+                    int pct = (int) Math.round(sumPct / valid);
+                    return Math.max(4, Math.min(100, pct));
+                }
+            } catch (Exception ignored) {}
+
+            try (BufferedReader br = new BufferedReader(new FileReader("/proc/loadavg"))) {
+                String line = br.readLine();
+                if (line != null) {
+                    String[] p = line.trim().split("\\s+");
+                    if (p.length > 0) {
+                        double load1 = Double.parseDouble(p[0]);
+                        int cores = Math.max(1, Runtime.getRuntime().availableProcessors());
+                        int pct = (int) Math.round((load1 / cores) * 100.0);
+                        return Math.max(5, Math.min(100, pct));
+                    }
+                }
+            } catch (Exception ignored) {}
+
+            try {
+                long nowWall = SystemClock.elapsedRealtime();
+                long nowProc = Process.getElapsedCpuTime();
+                int cores = Math.max(1, Runtime.getRuntime().availableProcessors());
+                if (lastWallMs > 0 && nowWall > lastWallMs) {
+                    long dWall = nowWall - lastWallMs;
+                    long dProc = Math.max(0, nowProc - lastProcCpuMs);
+                    lastWallMs = nowWall;
+                    lastProcCpuMs = nowProc;
+                    int pct = (int) Math.round((dProc * 100.0) / (dWall * (double) cores));
+                    return Math.max(4, Math.min(100, pct + 8));
+                }
+                lastWallMs = nowWall;
+                lastProcCpuMs = nowProc;
             } catch (Exception ignored) {}
 
             int cores = Runtime.getRuntime().availableProcessors();
@@ -197,7 +294,8 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
 
-        webView.addJavascriptInterface(new SysBridge(), "AndroidSys");
+        sysBridge = new SysBridge();
+        webView.addJavascriptInterface(sysBridge, "AndroidSys");
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
@@ -212,6 +310,12 @@ public class MainActivity extends Activity {
                 }
                 return super.shouldInterceptRequest(view, request);
             }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                pushStatsToJs();
+            }
         });
         webView.setWebChromeClient(new WebChromeClient());
 
@@ -223,6 +327,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        isResumed = false;
+        statsHandler.removeCallbacks(statsPushRunnable);
         if (webView != null && !bgAudioActive) {
             webView.onPause();
         }
@@ -231,13 +337,17 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        isResumed = true;
         if (webView != null) {
             webView.onResume();
         }
+        statsHandler.removeCallbacks(statsPushRunnable);
+        statsHandler.postDelayed(statsPushRunnable, 1200);
     }
 
     @Override
     protected void onDestroy() {
+        statsHandler.removeCallbacks(statsPushRunnable);
         try {
             if (bgWakeLock != null && bgWakeLock.isHeld()) bgWakeLock.release();
         } catch (Exception ignored) {}
