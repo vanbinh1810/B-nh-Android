@@ -1,11 +1,13 @@
 package com.luckfox.panel86;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.BatteryManager;
@@ -16,6 +18,9 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.os.Process;
 import android.os.SystemClock;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -29,6 +34,7 @@ import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.FileReader;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
@@ -37,6 +43,14 @@ public class MainActivity extends Activity {
     private PowerManager.WakeLock bgWakeLock;
     private volatile boolean bgAudioActive = false;
     private volatile boolean isResumed = false;
+    private static final int REQ_VOICE_INPUT = 9001;
+    private static final int REQ_AUDIO_PERM = 9002;
+
+    private SpeechRecognizer wakeRecognizer;
+    private volatile boolean wakeEnabled = false;
+    private volatile boolean wakeListening = false;
+    private final Handler wakeHandler = new Handler(Looper.getMainLooper());
+
     private long lastCpuTotal = 0;
     private long lastCpuIdle = 0;
     private long lastProcCpuMs = 0;
@@ -53,12 +67,111 @@ public class MainActivity extends Activity {
         }
     };
 
+    private final Runnable restartWakeRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (wakeEnabled && isResumed) {
+                startWakeRecognizerInternal();
+            }
+        }
+    };
+
     private void pushStatsToJs() {
         if (webView == null || sysBridge == null) return;
         try {
             String json = sysBridge.getStats();
             webView.evaluateJavascript("if(window.__onAndroidStats)window.__onAndroidStats(" + json + ");", null);
         } catch (Exception ignored) {}
+    }
+
+    private void notifyWakeStatus(boolean active, String msg) {
+        if (webView == null) return;
+        String esc = (msg == null ? "" : msg).replace("\\", "\\\\").replace("'", "\\'");
+        webView.post(() -> webView.evaluateJavascript(
+            "if(window.__onWakeStatus)window.__onWakeStatus(" + (active ? "true" : "false") + ",'" + esc + "');", null
+        ));
+    }
+
+    private void startWakeRecognizerInternal() {
+        if (!wakeEnabled || !isResumed) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+            checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{ Manifest.permission.RECORD_AUDIO }, REQ_AUDIO_PERM);
+            return;
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            wakeEnabled = false;
+            notifyWakeStatus(false, "Máy chưa có dịch vụ nhận diện giọng nói Google");
+            return;
+        }
+        try {
+            if (wakeRecognizer == null) {
+                wakeRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
+                wakeRecognizer.setRecognitionListener(new RecognitionListener() {
+                    @Override public void onReadyForSpeech(Bundle params) { wakeListening = true; }
+                    @Override public void onBeginningOfSpeech() {}
+                    @Override public void onRmsChanged(float rmsdB) {}
+                    @Override public void onBufferReceived(byte[] buffer) {}
+                    @Override public void onEndOfSpeech() { wakeListening = false; }
+                    @Override
+                    public void onError(int error) {
+                        wakeListening = false;
+                        if (wakeEnabled && isResumed) {
+                            long delay = (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) ? 1800 : 1200;
+                            wakeHandler.removeCallbacks(restartWakeRunnable);
+                            wakeHandler.postDelayed(restartWakeRunnable, delay);
+                        }
+                    }
+                    @Override
+                    public void onResults(Bundle results) {
+                        wakeListening = false;
+                        ArrayList<String> matches = results != null ? results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) : null;
+                        if (matches != null && !matches.isEmpty() && webView != null) {
+                            String text = matches.get(0);
+                            String esc = text.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ").replace("\r", " ");
+                            webView.post(() -> webView.evaluateJavascript("if(window.__onWakeSpeech)window.__onWakeSpeech('" + esc + "',true);", null));
+                        }
+                        if (wakeEnabled && isResumed) {
+                            wakeHandler.removeCallbacks(restartWakeRunnable);
+                            wakeHandler.postDelayed(restartWakeRunnable, 900);
+                        }
+                    }
+                    @Override
+                    public void onPartialResults(Bundle partialResults) {
+                        ArrayList<String> matches = partialResults != null ? partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) : null;
+                        if (matches != null && !matches.isEmpty() && webView != null) {
+                            String text = matches.get(0);
+                            String esc = text.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ").replace("\r", " ");
+                            webView.post(() -> webView.evaluateJavascript("if(window.__onWakeSpeech)window.__onWakeSpeech('" + esc + "',false);", null));
+                        }
+                    }
+                    @Override public void onEvent(int eventType, Bundle params) {}
+                });
+            }
+            Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "vi-VN");
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "vi-VN");
+            intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+            intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+            intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500);
+            wakeRecognizer.startListening(intent);
+            notifyWakeStatus(true, "Đang lắng nghe từ khóa gọi trợ lý");
+        } catch (Exception e) {
+            wakeListening = false;
+            wakeHandler.removeCallbacks(restartWakeRunnable);
+            wakeHandler.postDelayed(restartWakeRunnable, 2000);
+        }
+    }
+
+    private void stopWakeRecognizerInternal() {
+        wakeHandler.removeCallbacks(restartWakeRunnable);
+        wakeListening = false;
+        if (wakeRecognizer != null) {
+            try { wakeRecognizer.cancel(); } catch (Exception ignored) {}
+            try { wakeRecognizer.destroy(); } catch (Exception ignored) {}
+            wakeRecognizer = null;
+        }
     }
 
     public class BgWebView extends WebView {
@@ -100,7 +213,49 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String getStats() {
+        public void setWakeWordEnabled(boolean enabled) {
+            wakeEnabled = enabled;
+            runOnUiThread(() -> {
+                if (enabled) {
+                    startWakeRecognizerInternal();
+                } else {
+                    stopWakeRecognizerInternal();
+                    notifyWakeStatus(false, "Đã tắt nghe gọi rảnh tay");
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void pauseWakeWord(int ms) {
+            if (!wakeEnabled) return;
+            runOnUiThread(() -> {
+                stopWakeRecognizerInternal();
+                wakeHandler.removeCallbacks(restartWakeRunnable);
+                wakeHandler.postDelayed(restartWakeRunnable, Math.max(800, ms));
+            });
+        }
+
+        @JavascriptInterface
+        public void startVoiceInput() {
+            runOnUiThread(() -> {
+                stopWakeRecognizerInternal();
+                try {
+                    Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                    intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                    intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "vi-VN");
+                    intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "vi-VN");
+                    intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Nói lệnh: Mở nhạc, Đọc tổng hợp, Bật/Tắt đèn...");
+                    startActivityForResult(intent, REQ_VOICE_INPUT);
+                } catch (Exception e) {
+                    if (webView != null) {
+                        webView.evaluateJavascript("if(window.__onVoiceError)window.__onVoiceError('Máy chưa cài dịch vụ giọng nói Google');", null);
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public synchronized String getStats() {
             int battPct = -1;
             boolean charging = false;
             double tempC = 0.0;
@@ -148,7 +303,7 @@ public class MainActivity extends Activity {
 
             int cpuPct = readCpuUsage();
             return String.format(Locale.US,
-                "{\"cpu\":%d,\"ramPct\":%d,\"ramUsedMb\":%d,\"ramTotalMb\":%d,\"tempC\":%.1f,\"battPct\":%d,\"charging\":%s}",
+                "{\"src\":\"android\",\"cpu\":%d,\"ramPct\":%d,\"ramUsedMb\":%d,\"ramTotalMb\":%d,\"tempC\":%.1f,\"battPct\":%d,\"charging\":%s}",
                 cpuPct, ramPct, usedMb, totalMb, tempC, battPct, charging ? "true" : "false"
             );
         }
@@ -325,10 +480,24 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_AUDIO_PERM) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                if (wakeEnabled && isResumed) startWakeRecognizerInternal();
+            } else {
+                wakeEnabled = false;
+                notifyWakeStatus(false, "Cần cấp quyền Micro để nghe từ khóa rảnh tay");
+            }
+        }
+    }
+
+    @Override
     protected void onPause() {
         super.onPause();
         isResumed = false;
         statsHandler.removeCallbacks(statsPushRunnable);
+        stopWakeRecognizerInternal();
         if (webView != null && !bgAudioActive) {
             webView.onPause();
         }
@@ -343,11 +512,16 @@ public class MainActivity extends Activity {
         }
         statsHandler.removeCallbacks(statsPushRunnable);
         statsHandler.postDelayed(statsPushRunnable, 1200);
+        if (wakeEnabled) {
+            wakeHandler.removeCallbacks(restartWakeRunnable);
+            wakeHandler.postDelayed(restartWakeRunnable, 1000);
+        }
     }
 
     @Override
     protected void onDestroy() {
         statsHandler.removeCallbacks(statsPushRunnable);
+        stopWakeRecognizerInternal();
         try {
             if (bgWakeLock != null && bgWakeLock.isHeld()) bgWakeLock.release();
         } catch (Exception ignored) {}
@@ -369,6 +543,23 @@ public class MainActivity extends Activity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) hideSystemUI();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_VOICE_INPUT && resultCode == RESULT_OK && data != null) {
+            ArrayList<String> matches = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+            if (matches != null && !matches.isEmpty() && webView != null) {
+                String text = matches.get(0);
+                String esc = text.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ").replace("\r", " ");
+                webView.post(() -> webView.evaluateJavascript("if(window.__onVoiceResult)window.__onVoiceResult('" + esc + "');", null));
+            }
+        }
+        if (wakeEnabled && isResumed) {
+            wakeHandler.removeCallbacks(restartWakeRunnable);
+            wakeHandler.postDelayed(restartWakeRunnable, 1500);
+        }
     }
 
     @Override
