@@ -794,7 +794,7 @@ input, textarea, select { user-select: text; }
             <div class="gw-ico">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
                 <circle cx="12" cy="12" r="4" fill="currentColor" fill-opacity=".2"/>
-                <path d="M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77"/>
+                <path d="M12 2v2.6M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77"/>
               </svg>
             </div>
             <div class="gw-body">
@@ -1036,7 +1036,7 @@ input, textarea, select { user-select: text; }
         <div class="sys-card">
           <h4>Thời gian chạy (Uptime)</h4>
           <div class="sys-big" style="color:var(--good);" id="sysUptime">00:00:00</div>
-          <div class="sys-sub" id="sysPlatform">Android Touch Web UI v2.5<br>Tương thích 86 Panel</div>
+          <div class="sys-sub" id="sysPlatform">Android Touch Web UI v2.6<br>Tương thích 86 Panel</div>
         </div>
         <div class="sys-card">
           <h4>Thiết bị đang bật</h4>
@@ -2653,15 +2653,34 @@ input, textarea, select { user-select: text; }
     }
   }
 
+  let tuyaDiscoverCache = null;
+  let tuyaDiscoverAt = 0;
+
   function resolveTuyaTarget(eid) {
     if (!eid) return null;
+    // Ưu tiên device_id & dp_code trực tiếp từ server /api/states (luôn mới nhất)
+    const he = (haEntities || []).find(e => e.entity_id === eid && e.attributes && e.attributes.device_id);
+    if (he) return { deviceId: he.attributes.device_id, dpCode: he.attributes.dp_code || 'switch_1', name: he.attributes.friendly_name || eid };
     const sw = (state.switches || []).find(s => s.entity === eid && s.deviceId);
     if (sw) return { deviceId: sw.deviceId, dpCode: sw.dpCode || 'switch_1', name: sw.name || eid };
     const ex = (state.extraDevices || []).find(s => s.entity === eid && s.deviceId);
     if (ex) return { deviceId: ex.deviceId, dpCode: ex.dpCode || 'switch_1', name: ex.name || eid };
-    const he = (haEntities || []).find(e => e.entity_id === eid && e.attributes && e.attributes.device_id);
-    if (he) return { deviceId: he.attributes.device_id, dpCode: he.attributes.dp_code || 'switch_1', name: he.attributes.friendly_name || eid };
     return null;
+  }
+
+  async function fetchTuyaDiscoverCached(rawUrl, token, headers) {
+    const now = Date.now();
+    if (tuyaDiscoverCache && (now - tuyaDiscoverAt < 300000)) return tuyaDiscoverCache;
+    try {
+      const r = await fetch(rawUrl + '/api/tuya/discover?key=' + encodeURIComponent(token), { headers: headers });
+      const j = await r.json().catch(() => null);
+      if (j && j.ok && Array.isArray(j.devices)) {
+        tuyaDiscoverCache = j.devices;
+        tuyaDiscoverAt = now;
+        return j.devices;
+      }
+    } catch (e) {}
+    return [];
   }
 
   async function haCallService(domain, service, data) {
@@ -2674,10 +2693,9 @@ input, textarea, select { user-select: text; }
     const wantOn = (service === 'turn_on' || service === 'on');
     const tuya = resolveTuyaTarget(eid);
 
-    // Ưu tiên gọi trực tiếp /api/tuya/cmd (trả về lỗi thật từ Tuya + tự dò DP phụ khi cần)
     if (tuya && (service === 'turn_on' || service === 'turn_off')) {
       try {
-        const res = await fetch(rawUrl + '/api/tuya/cmd', {
+        const res = await fetch(rawUrl + '/api/tuya/cmd?key=' + encodeURIComponent(token), {
           method: 'POST',
           headers: headers,
           body: JSON.stringify({ deviceId: tuya.deviceId, dpCode: tuya.dpCode, value: wantOn })
@@ -2688,23 +2706,61 @@ input, textarea, select { user-select: text; }
             setTimeout(() => haFetchStates(false), 600);
             return true;
           }
-          // Dự phòng cho đèn RGB / LED (#7 Đèn P.Ngủ RGB) hoặc thiết bị dùng mã DP khác
-          const altCodes = tuya.dpCode === 'switch_led' ? ['switch_led', 'led_switch', 'switch_1'] : ['switch_1', 'switch', 'switch_led'];
+          // Bước dự phòng 1: thử các mã DP phổ biến qua /api/tuya/rgb
+          const altCodes = tuya.dpCode === 'switch_led'
+            ? ['switch_led', 'led_switch', 'switch_1', 'switch', 'switch_2']
+            : ['switch_1', 'switch', 'switch_2', 'switch_led', 'led_switch'];
           for (const code of altCodes) {
             try {
-              const r2 = await fetch(rawUrl + '/api/tuya/rgb', {
+              const r2 = await fetch(rawUrl + '/api/tuya/rgb?key=' + encodeURIComponent(token), {
                 method: 'POST',
                 headers: headers,
                 body: JSON.stringify({ deviceId: tuya.deviceId, commands: [{ code: code, value: wantOn }] })
               });
               const j2 = await r2.json().catch(() => ({}));
               if (j2 && j2.ok) {
+                // Lưu lại dpCode đúng cho các lần bấm sau
+                (state.switches || []).forEach(s => { if (s.entity === eid) s.dpCode = code; });
+                (state.extraDevices || []).forEach(s => { if (s.entity === eid) s.dpCode = code; });
+                saveState();
                 setTimeout(() => haFetchStates(false), 600);
                 return true;
               }
             } catch (e2) {}
           }
-          toast('Tuya lỗi (' + tuya.name + '): ' + ((j && j.error) || 'Thiết bị offline hoặc sai mã DP'));
+          // Bước dự phòng 2: quét /api/tuya/discover để kiểm tra Offline hoặc tìm deviceId / dpCode thật trên Smart Life
+          const disc = await fetchTuyaDiscoverCached(rawUrl, token, headers);
+          const normNm = String(tuya.name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+          let match = disc.find(d => d.deviceId === tuya.deviceId);
+          if (!match) {
+            match = disc.find(d => {
+              const dn = String(d.name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+              return dn && (dn.includes(normNm) || normNm.includes(dn));
+            });
+          }
+          if (match) {
+            if (!match.online) {
+              toast('⚠ ' + tuya.name + ' đang mất mạng (Offline) trên Smart Life');
+              setTimeout(() => haFetchStates(false), 500);
+              return false;
+            }
+            const realCodes = Array.isArray(match.dpCodes) && match.dpCodes.length ? match.dpCodes : ['switch_1'];
+            for (const rc of realCodes) {
+              const r3 = await fetch(rawUrl + '/api/tuya/cmd?key=' + encodeURIComponent(token), {
+                method: 'POST',
+                headers: headers,
+                body: JSON.stringify({ deviceId: match.deviceId, dpCode: rc, value: wantOn })
+              }).then(x => x.json()).catch(() => null);
+              if (r3 && r3.ok) {
+                (state.switches || []).forEach(s => { if (s.entity === eid) { s.deviceId = match.deviceId; s.dpCode = rc; } });
+                (state.extraDevices || []).forEach(s => { if (s.entity === eid) { s.deviceId = match.deviceId; s.dpCode = rc; } });
+                saveState();
+                setTimeout(() => haFetchStates(false), 600);
+                return true;
+              }
+            }
+          }
+          toast('Tuya lỗi (' + tuya.name + '): ' + ((j && j.error) || 'Thiết bị không phản hồi / sai mã trên Smart Life'));
           setTimeout(() => haFetchStates(false), 500);
           return false;
         }
@@ -3868,7 +3924,7 @@ input, textarea, select { user-select: text; }
         : ramTxt;
       elFps.textContent = `CPU ${cpuTxt} • RAM ${ramDetail} • ${tmpTxt} • Pin ${batTxt}`;
       const elPlat = document.getElementById('sysPlatform');
-      if (elPlat) elPlat.innerHTML = st.src === 'android' ? 'Android Native Bridge ✓ (v2.5)<br>Đọc trực tiếp phần cứng' : 'Android Touch Web UI v2.5<br>Chế độ trình duyệt';
+      if (elPlat) elPlat.innerHTML = st.src === 'android' ? 'Android Native Bridge ✓ (v2.6)<br>Đọc trực tiếp phần cứng' : 'Android Touch Web UI v2.6<br>Chế độ trình duyệt';
     }
   }
   window.__onAndroidStats = applyDeviceHwStats;
