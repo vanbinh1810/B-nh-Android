@@ -7,6 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0e1120">
 <title>Luckfox 86 Panel — Android UI</title>
+<link rel="preconnect" href="https://www.youtube-nocookie.com">
+<link rel="preconnect" href="https://i.ytimg.com">
 <style>
 :root {
   --bg: #0b0e1c;
@@ -396,8 +398,8 @@ input, textarea, select { user-select: text; }
 }
 #saver.open { display: flex; }
 #saver::before {
-  content: ""; position: absolute; inset: 0;
-  background: linear-gradient(180deg, rgba(0,0,0,.05) 35%, rgba(0,0,0,.78) 100%);
+  content: ""; position: absolute; inset: 0; z-index: 1;
+  background: linear-gradient(180deg, rgba(0,0,0,.08) 32%, rgba(0,0,0,.82) 100%);
   pointer-events: none;
 }
 .saver-content { position: relative; z-index: 2; }
@@ -681,6 +683,55 @@ input, textarea, select { user-select: text; }
 .yt-mini-btn.r1 { color: #4ade80; border-color: rgba(74,222,128,.35); }
 .yt-mini-btn.del { color: #f87171; }
 
+
+/* Gemini AI Assistant Overlay */
+.sb-btn.gemini {
+  background: linear-gradient(135deg, rgba(56,189,248,.22), rgba(168,85,247,.25));
+  border-color: rgba(168,85,247,.55); color: #e9d5ff;
+}
+#gemOverlay { padding: 0; align-items: stretch; }
+.gem-inner {
+  width: 100%; height: 100%; background: var(--bg);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.gem-head {
+  padding: 12px 14px; background: var(--panel); border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none;
+}
+.gem-bar {
+  display: flex; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line);
+  overflow-x: auto; scrollbar-width: none; flex: none;
+}
+.gem-bar::-webkit-scrollbar { display: none; }
+.gem-chat {
+  flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+}
+.gem-msg {
+  max-width: 86%; padding: 10px 13px; border-radius: 16px;
+  font-size: 13.5px; line-height: 1.45; white-space: pre-wrap; word-break: break-word;
+}
+.gem-msg.user {
+  align-self: flex-end; background: linear-gradient(135deg, #0284c7, #2563eb);
+  color: #fff; border-bottom-right-radius: 4px;
+}
+.gem-msg.model {
+  align-self: flex-start; background: var(--panel); border: 1px solid var(--line);
+  color: var(--text); border-bottom-left-radius: 4px;
+}
+.gem-input-row {
+  flex: none; display: flex; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: var(--panel); border-top: 1px solid var(--line);
+}
+.gem-input-row input {
+  flex: 1; background: #0b0e1c; border: 1px solid var(--line); border-radius: 14px;
+  color: var(--text); padding: 10px 12px; font-size: 13.5px; min-width: 0;
+}
+.gem-input-row button {
+  padding: 0 16px; border-radius: 14px; border: 0;
+  background: linear-gradient(135deg, #38bdf8, #8b5cf6); color: #fff;
+  font-size: 13.5px; font-weight: 700; cursor: pointer; flex: none;
+}
+
 </style>
 </head>
 <body>
@@ -698,6 +749,7 @@ input, textarea, select { user-select: text; }
       <span class="sb-ha-dot demo" id="sbHaDot" title="Chế độ mô phỏng cục bộ"></span>
     </div>
     <div class="sb-right">
+      <button class="sb-btn gemini" id="btnGemini" title="Trợ lý Gemini" aria-label="Trợ lý Gemini">✨ AI</button>
       <button class="sb-btn" id="btnSaver" title="Bật chế độ chờ" aria-label="Chế độ chờ">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
@@ -1043,8 +1095,33 @@ input, textarea, select { user-select: text; }
     </div>
   </div>
 
+  <!-- Gemini AI Assistant Overlay -->
+  <div class="overlay" id="gemOverlay">
+    <div class="gem-inner">
+      <div class="gem-head">
+        <strong style="font-size:16px;">✨ Trợ lý Gemini • Bình Ebike</strong>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="sb-btn" id="gemClear" style="height:30px;font-size:12px;">Xóa</button>
+          <button class="close-circle" id="gemClose" aria-label="Đóng">✕</button>
+        </div>
+      </div>
+      <div class="gem-bar">
+        <button class="yt-pill" id="gemSpeakPhone">🔈 Đọc trên máy</button>
+        <button class="yt-pill" id="gemSpeakR1">🔊 Đọc loa R1</button>
+        <button class="yt-pill gem-q" data-q="Báo cáo nhanh tình hình điện mặt trời Growatt và các thiết bị đang bật">☀ Báo cáo điện</button>
+        <button class="yt-pill gem-q" data-q="Thời tiết Huế hôm nay thế nào, có nên bật sạc xe không?">🌤 Thời tiết</button>
+      </div>
+      <div class="gem-chat" id="gemChat"></div>
+      <div class="gem-input-row">
+        <input type="text" id="gemInput" placeholder="Hỏi Gemini bất cứ điều gì...">
+        <button id="gemSend">Gửi</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Screensaver -->
   <div id="saver">
+    <img id="svBgImg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 20%;z-index:0;pointer-events:none;transition:opacity .45s ease;">
     <div class="saver-brand">Bình Ebike Vinfast Huế - 086.992.44.88 - 0862.70.71.75</div>
     <div class="saver-content">
       <div class="saver-row">
@@ -1079,7 +1156,10 @@ input, textarea, select { user-select: text; }
     { name: "Ảnh 2", src: "https://binh-ebike-webapp.pages.dev/local-wp/wp2.jpg" },
     { name: "Ảnh 3", src: "https://binh-ebike-webapp.pages.dev/local-wp/wp3.jpg" },
     { name: "Ảnh 4", src: "https://binh-ebike-webapp.pages.dev/local-wp/wp4.jpg" },
-    { name: "Ảnh 5", src: "https://binh-ebike-webapp.pages.dev/local-wp/wp5.jpg" }
+    { name: "Ảnh 5", src: "https://binh-ebike-webapp.pages.dev/local-wp/wp5.jpg" },
+    { name: "Núi xanh", src: "https://binh-ebike-webapp.pages.dev/local-wp/wp6.jpg" },
+    { name: "Đỉnh mây", src: "https://binh-ebike-webapp.pages.dev/local-wp/wp7.jpg" },
+    { name: "Rừng thu", src: "https://binh-ebike-webapp.pages.dev/local-wp/wp8.jpg" }
   ];
 
   /* --- Vietnamese Quotes from ui/src/app/quotes.c --- */
@@ -1147,6 +1227,9 @@ input, textarea, select { user-select: text; }
     haUrl: 'https://binh-ebike-webapp.pages.dev',
     haToken: '',
     r1Host: 'binhsmarthome.ddns.net:8088',
+    gemApiKey: '',
+    gemSpeakPhone: false,
+    gemSpeakR1: false,
     ytMusicMode: true,
     yt4gMode: false,
     r1Bridge: false,
@@ -1801,21 +1884,36 @@ input, textarea, select { user-select: text; }
   }
 
   let saverCycleTimer = null;
+  let saverOpenedAt = 0;
+  function applySaverPhoto(idx) {
+    const safeIdx = ((Number(idx) || 0) % WALLPAPERS.length + WALLPAPERS.length) % WALLPAPERS.length;
+    state.wpIndex = safeIdx;
+    const wp = WALLPAPERS[safeIdx];
+    const img = document.getElementById('svBgImg');
+    if (img && wp) {
+      img.style.opacity = '0.35';
+      img.src = wp.src;
+      setTimeout(() => { img.style.opacity = '1'; }, 60);
+    }
+  }
   function openSaver() {
     const sv = document.getElementById('saver');
-    const wp = WALLPAPERS[state.wpIndex % WALLPAPERS.length];
-    sv.style.backgroundImage = 'url("' + wp.src + '")';
-    document.getElementById('svQuote').textContent = QUOTES[Math.floor(Math.random() * QUOTES.length)];
-    updateDeviceHwStats();
+    if (!sv) return;
+    saverOpenedAt = Date.now();
     sv.classList.add('open');
+    applySaverPhoto(state.wpIndex || 0);
+    const qEl = document.getElementById('svQuote');
+    if (qEl) qEl.textContent = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+    try { updateDeviceHwStats(); } catch (e) {}
+    try { updateClock(); } catch (e) {}
     clearInterval(saverCycleTimer);
     saverCycleTimer = setInterval(() => {
-      state.wpIndex = (state.wpIndex + 1) % WALLPAPERS.length;
-      sv.style.backgroundImage = 'url("' + WALLPAPERS[state.wpIndex].src + '")';
-      document.getElementById('svQuote').textContent = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+      applySaverPhoto((Number(state.wpIndex) || 0) + 1);
+      if (qEl) qEl.textContent = QUOTES[Math.floor(Math.random() * QUOTES.length)];
     }, 10000);
   }
   document.getElementById('saver').addEventListener('click', () => {
+    if (Date.now() - saverOpenedAt < 450) return;
     document.getElementById('saver').classList.remove('open');
     clearInterval(saverCycleTimer);
     lastActivity = Date.now();
@@ -1889,6 +1987,7 @@ input, textarea, select { user-select: text; }
         '<input class="cfg-full" id="cfgHaUrl" placeholder="https://binh-ebike-webapp.pages.dev" value="' + escapeAttr(state.haUrl || '') + '">' +
         '<input class="cfg-full" id="cfgHaTok" type="password" placeholder="Nhập mã khóa / Token (giống trên Lily R1)" value="' + escapeAttr(state.haToken || '') + '">' +
         '<input class="cfg-full" id="cfgR1Host" placeholder="Địa chỉ Loa Phicomm R1 (VD: binhsmarthome.ddns.net:8088)" value="' + escapeAttr(state.r1Host || 'binhsmarthome.ddns.net:8088') + '">' +
+        '<input class="cfg-full" id="cfgGemKey" type="password" placeholder="Gemini API Key (để trống nếu đã cài sẵn trên Cloudflare)" value="' + escapeAttr(state.gemApiKey || '') + '">' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' +
         '<button class="cfg-btn primary" id="cfgConnHa">Kết nối & Kiểm tra</button>' +
         '<button class="cfg-btn" id="cfgAutoLoad">Tự nạp 9 thiết bị đầu</button>' +
@@ -1911,6 +2010,7 @@ input, textarea, select { user-select: text; }
         state.haUrl = document.getElementById('cfgHaUrl').value.trim();
         state.haToken = document.getElementById('cfgHaTok').value.trim();
         const r1El = document.getElementById('cfgR1Host'); if (r1El && r1El.value.trim()) state.r1Host = r1El.value.trim();
+        const gkEl = document.getElementById('cfgGemKey'); if (gkEl) state.gemApiKey = gkEl.value.trim();
         saveState();
         const ok = await haFetchStates(true);
         fetchGrowatt(true);
@@ -1921,6 +2021,7 @@ input, textarea, select { user-select: text; }
         state.haUrl = document.getElementById('cfgHaUrl').value.trim();
         state.haToken = document.getElementById('cfgHaTok').value.trim();
         const r1El = document.getElementById('cfgR1Host'); if (r1El && r1El.value.trim()) state.r1Host = r1El.value.trim();
+        const gkEl = document.getElementById('cfgGemKey'); if (gkEl) state.gemApiKey = gkEl.value.trim();
         saveState();
         if (!haEntities.length) await haFetchStates(false);
         const ctrl = haEntities.filter(e => /^(light|switch|fan|climate|cover)\./.test(e.entity_id || ''));
@@ -2866,22 +2967,32 @@ input, textarea, select { user-select: text; }
       return;
     }
 
-    // Play on Android phone (supports background playback + low-data 4G/5G mode)
+    // Play on Android phone: reuse existing iframe via loadVideoById for instant switching!
     notifyBgAudio(true);
+    document.getElementById('ytNowTitle').textContent = (state.yt4gMode ? '📶 ' : '▶ ') + it.title;
+    renderYtList();
     const wrap = document.getElementById('ytFrameWrap');
+    const existingFr = document.getElementById('ytPlayerFrame');
+    if (existingFr && existingFr.dataset.ready === '1') {
+      try {
+        existingFr.contentWindow.postMessage(JSON.stringify({
+          event: 'command', func: 'loadVideoById', args: [it.id]
+        }), '*');
+        return;
+      } catch (e) {}
+    }
     const qParam = state.yt4gMode ? '&vq=small' : '';
     wrap.innerHTML = '<iframe id="ytPlayerFrame" src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(it.id) + '?autoplay=1&rel=0&playsinline=1&enablejsapi=1' + qParam + '&origin=https%3A%2F%2Fbinh-ebike-webapp.pages.dev" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
     const fr = document.getElementById('ytPlayerFrame');
     if (fr) {
       fr.addEventListener('load', () => {
+        fr.dataset.ready = '1';
         try {
           fr.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*');
           fr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onStateChange'] }), '*');
         } catch (e) {}
       });
     }
-    document.getElementById('ytNowTitle').textContent = (state.yt4gMode ? '📶 ' : '▶ ') + it.title;
-    renderYtList();
   }
 
   function stopYt() {
@@ -2923,6 +3034,14 @@ input, textarea, select { user-select: text; }
       return;
     }
     const finalQ = state.ytMusicMode ? (query + ' official audio') : query;
+    window._ytCache = window._ytCache || {};
+    if (window._ytCache[finalQ]) {
+      ytPlaylist = window._ytCache[finalQ];
+      ytCurIdx = -1;
+      renderYtList();
+      toast('Đã tải nhanh ' + ytPlaylist.length + ' bài');
+      return;
+    }
     toast('Đang tìm ' + (state.ytMusicMode ? 'YT Music' : 'YouTube') + ': "' + query + '"...');
     try {
       const res = await fetch(rawUrl + '/api/yt/search?q=' + encodeURIComponent(finalQ) + '&key=' + encodeURIComponent(token), {
@@ -2931,6 +3050,7 @@ input, textarea, select { user-select: text; }
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       if (data && Array.isArray(data.items) && data.items.length) {
+        window._ytCache[finalQ] = data.items;
         ytPlaylist = data.items;
         ytCurIdx = -1;
         renderYtList();
@@ -3041,6 +3161,137 @@ input, textarea, select { user-select: text; }
         setTimeout(() => nextYt(1), 600);
       }
     } catch (e) {}
+  });
+
+
+  /* --- Gemini AI Assistant (/api/gemini/chat + Live Home Context + TTS / Loa R1) --- */
+  let gemHistory = [
+    { role: 'model', text: 'Chào anh Bình! Em là Trợ lý Gemini của Bình Ebike Huế. Anh có thể hỏi về biến tần Growatt, thiết bị đang bật hoặc bất cứ việc gì ạ.' }
+  ];
+  let gemBusy = false;
+
+  function syncGemPills() {
+    const pBtn = document.getElementById('gemSpeakPhone');
+    const rBtn = document.getElementById('gemSpeakR1');
+    if (pBtn) pBtn.className = 'yt-pill ' + (state.gemSpeakPhone ? 'on-blue' : '');
+    if (rBtn) rBtn.className = 'yt-pill ' + (state.gemSpeakR1 ? 'on-green' : '');
+  }
+
+  function renderGemChat() {
+    const box = document.getElementById('gemChat');
+    if (!box) return;
+    box.innerHTML = '';
+    gemHistory.forEach(m => {
+      const el = document.createElement('div');
+      el.className = 'gem-msg ' + (m.role === 'user' ? 'user' : 'model');
+      el.textContent = m.text;
+      box.appendChild(el);
+    });
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function buildHomeSystemPrompt() {
+    const onDevs = getAllControllableList().filter(d => d.on).map(d => d.name);
+    const gwText = gwLive.valid
+      ? ('PV ' + Math.round(gwLive.pvW || 0) + 'W, Pin ' + Math.round(gwLive.soc || 0) + '% (' + fmtNum(gwLive.battV || 0, 1) + 'V), Tải ' + Math.round(gwLive.loadW || 0) + 'W, Lưới ' + Math.round(gwLive.gridV || 0) + 'V, Phát hôm nay ' + fmtNum(gwLive.todayKwh || 0, 1) + ' kWh')
+      : 'chưa kết nối dữ liệu trực tiếp';
+    return 'Bạn là Trợ lý Gemini của nhà thông minh Bình Ebike Vinfast Huế. Trả lời tiếng Việt tự nhiên, ngắn gọn, thân thiện. ' +
+      'Trạng thái hiện tại: Biến tần Growatt (' + gwText + '). Thiết bị đang bật: ' + (onDevs.length ? onDevs.join(', ') : 'không có') +
+      '. Thời tiết ' + (state.location?.name || 'Huế') + ': ' + Math.round(weatherData.temp) + '°C, ' + weatherData.desc + '.';
+  }
+
+  async function speakGemReply(text) {
+    const clean = String(text || '').replace(/[*#`_]/g, '').trim().slice(0, 200);
+    if (!clean) return;
+    const rawUrl = (state.haUrl || '').trim().replace(/\/+$/, '');
+    const token = (state.haToken || '').trim();
+    if (state.gemSpeakPhone && rawUrl && token) {
+      try {
+        const audio = new Audio(rawUrl + '/api/tts/google?q=' + encodeURIComponent(clean) + '&key=' + encodeURIComponent(token));
+        audio.play().catch(() => {});
+      } catch (e) {}
+    }
+    if (state.gemSpeakR1 && rawUrl && token) {
+      try {
+        await fetch(rawUrl + '/api/r1/speak?key=' + encodeURIComponent(token), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-App-Auth': token, 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({ host: state.r1Host || 'binhsmarthome.ddns.net:8088', text: clean })
+        });
+      } catch (e) {}
+    }
+  }
+
+  async function sendGeminiMsg(rawText) {
+    const text = String(rawText || '').trim();
+    if (!text || gemBusy) return;
+    const rawUrl = (state.haUrl || '').trim().replace(/\/+$/, '');
+    const token = (state.haToken || '').trim();
+    if (!rawUrl || !token) {
+      toast('Nhập mã khóa trong ⚙ → Chung để dùng Trợ lý Gemini');
+      return;
+    }
+    gemBusy = true;
+    const inp = document.getElementById('gemInput');
+    if (inp) inp.value = '';
+    const histToSend = gemHistory.slice(-8);
+    gemHistory.push({ role: 'user', text });
+    gemHistory.push({ role: 'model', text: '⏳ Gemini đang trả lời...' });
+    renderGemChat();
+
+    try {
+      const res = await fetch(rawUrl + '/api/gemini/chat?key=' + encodeURIComponent(token), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-App-Auth': token, 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({
+          message: text,
+          history: histToSend,
+          apiKey: state.gemApiKey || '',
+          systemPrompt: buildHomeSystemPrompt()
+        })
+      });
+      const data = await res.json();
+      gemHistory.pop();
+      if (data && data.ok && data.reply) {
+        gemHistory.push({ role: 'model', text: data.reply });
+        renderGemChat();
+        speakGemReply(data.reply);
+      } else {
+        gemHistory.push({ role: 'model', text: '⚠ ' + ((data && data.error) || ('Lỗi HTTP ' + res.status)) });
+        renderGemChat();
+      }
+    } catch (err) {
+      gemHistory.pop();
+      gemHistory.push({ role: 'model', text: '⚠ Không kết nối được máy chủ Gemini: ' + (err.message || 'Lỗi mạng') });
+      renderGemChat();
+    } finally {
+      gemBusy = false;
+    }
+  }
+
+  document.getElementById('btnGemini').addEventListener('click', e => {
+    e.stopPropagation();
+    syncGemPills();
+    renderGemChat();
+    document.getElementById('gemOverlay').classList.add('open');
+  });
+  document.getElementById('gemClose').addEventListener('click', () => document.getElementById('gemOverlay').classList.remove('open'));
+  document.getElementById('gemClear').addEventListener('click', () => {
+    gemHistory = [{ role: 'model', text: 'Đã làm mới cuộc trò chuyện. Anh cần em hỗ trợ gì ạ?' }];
+    renderGemChat();
+  });
+  document.getElementById('gemSend').addEventListener('click', () => sendGeminiMsg(document.getElementById('gemInput').value));
+  document.getElementById('gemInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendGeminiMsg(e.target.value); });
+  document.getElementById('gemSpeakPhone').addEventListener('click', () => {
+    state.gemSpeakPhone = !state.gemSpeakPhone; saveState(); syncGemPills();
+    toast(state.gemSpeakPhone ? 'Bật đọc câu trả lời trên điện thoại' : 'Tắt đọc trên điện thoại');
+  });
+  document.getElementById('gemSpeakR1').addEventListener('click', () => {
+    state.gemSpeakR1 = !state.gemSpeakR1; saveState(); syncGemPills();
+    toast(state.gemSpeakR1 ? 'Bật đọc câu trả lời qua Loa Phicomm R1' : 'Tắt đọc qua Loa R1');
+  });
+  document.querySelectorAll('.gem-q').forEach(btn => {
+    btn.addEventListener('click', () => sendGeminiMsg(btn.dataset.q));
   });
 
   /* --- Init --- */

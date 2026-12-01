@@ -201,7 +201,7 @@ public class MainActivity extends Activity {
                 Uri uri = request.getUrl();
                 if (uri != null && uri.getPath() != null && uri.getPath().startsWith("/local-wp/")) {
                     String fn = uri.getPath().substring("/local-wp/".length());
-                    if (fn.matches("wp[1-5]\\.jpg")) {
+                    if (fn.matches("wp[1-8]\\.jpg")) {
                         try {
                             return new WebResourceResponse("image/jpeg", null, getAssets().open(fn));
                         } catch (Exception ignored) {}
