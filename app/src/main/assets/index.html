@@ -81,7 +81,7 @@ input, textarea, select { user-select: text; }
 }
 #pager.dragging { transition: none; }
 .page {
-  width: 20%; height: 100%; padding: 12px 12px 6px;
+  width: 20%; height: 100%; padding: 12px 12px 6px; contain: layout style paint;
   display: flex; flex-direction: column; gap: 10px;
   overflow-y: auto; overflow-x: hidden; scrollbar-width: none;
 }
@@ -325,7 +325,7 @@ input, textarea, select { user-select: text; }
 /* Overlays & Modals */
 .overlay {
   position: absolute; inset: 0; z-index: 30;
-  background: rgba(6, 9, 18, .82); backdrop-filter: blur(6px);
+  background: rgba(6, 9, 18, .92); 
   display: none; align-items: center; justify-content: center; padding: 16px;
 }
 .overlay.open { display: flex; }
@@ -584,8 +584,8 @@ input, textarea, select { user-select: text; }
 .saver-brand {
   position: relative; z-index: 2; margin-bottom: auto; text-align: center;
   padding: 8px 12px; border-radius: 14px;
-  background: rgba(10, 14, 26, .68); border: 1px solid rgba(251,191,36,.45);
-  color: #fde68a; font-size: 13px; font-weight: 700; backdrop-filter: blur(4px);
+  background: rgba(10, 14, 26, .84); border: 1px solid rgba(251,191,36,.45);
+  color: #fde68a; font-size: 13px; font-weight: 700; 
 }
 .saver-gw {
   display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px;
@@ -638,8 +638,8 @@ input, textarea, select { user-select: text; }
   margin-top: 8px;
 }
 .sv-hw-pill {
-  background: rgba(10, 14, 26, .72); border: 1px solid rgba(148, 163, 184, .28);
-  border-radius: 11px; padding: 6px 5px; text-align: center; backdrop-filter: blur(4px);
+  background: rgba(10, 14, 26, .86); border: 1px solid rgba(148, 163, 184, .28);
+  border-radius: 11px; padding: 6px 5px; text-align: center; 
 }
 .sv-hw-pill .sh-l { font-size: 9.5px; color: #94a3b8; font-weight: 600; letter-spacing: .3px; text-transform: uppercase; }
 .sv-hw-pill .sh-v { font-size: 13px; font-weight: 700; color: #f8fafc; margin-top: 2px; font-variant-numeric: tabular-nums; }
@@ -1099,11 +1099,16 @@ input, textarea, select { user-select: text; }
   <div class="overlay" id="gemOverlay">
     <div class="gem-inner">
       <div class="gem-head">
-        <strong style="font-size:16px;">✨ Trợ lý Gemini • Bình Ebike</strong>
+        <strong style="font-size:15.5px;">✨ Trợ lý Gemini</strong>
         <div style="display:flex;gap:6px;align-items:center;">
+          <button class="sb-btn" id="gemKeyBtn" style="height:30px;font-size:12px;">🔑 API Key</button>
           <button class="sb-btn" id="gemClear" style="height:30px;font-size:12px;">Xóa</button>
           <button class="close-circle" id="gemClose" aria-label="Đóng">✕</button>
         </div>
+      </div>
+      <div id="gemKeyBox" style="display:none;padding:8px 12px;background:#101528;border-bottom:1px solid var(--line);gap:6px;align-items:center;">
+        <input type="password" id="gemInlineKey" placeholder="Dán Gemini API Key (AIzaSy...)" style="flex:1;background:#0b0e1c;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:7px 10px;font-size:12.5px;min-width:0;">
+        <button id="gemSaveInlineKey" style="padding:7px 12px;border-radius:10px;border:0;background:#0284c7;color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;">Lưu</button>
       </div>
       <div class="gem-bar">
         <button class="yt-pill" id="gemSpeakPhone">🔈 Đọc trên máy</button>
@@ -1419,7 +1424,7 @@ input, textarea, select { user-select: text; }
     state.page = Math.max(0, Math.min(4, idx));
     if (animate === false) pager.classList.add('dragging');
     else pager.classList.remove('dragging');
-    pager.style.transform = 'translateX(' + (-state.page * 20) + '%)';
+    pager.style.transform = 'translate3d(' + (-state.page * 20) + '%, 0, 0)';
     dots.forEach((d, i) => d.classList.toggle('active', i === state.page));
     if (state.page === 0) requestAnimationFrame(drawPowerChart);
     if (state.page === 2) renderAllDevices();
@@ -1453,7 +1458,7 @@ input, textarea, select { user-select: text; }
       swipeDx = dx;
       pager.classList.add('dragging');
       const pct = (-state.page * 20) + (dx / pagerWrap.clientWidth) * 20;
-      pager.style.transform = 'translateX(' + pct + '%)';
+      pager.style.transform = 'translate3d(' + pct + '%, 0, 0)';
     }
   });
   function endSwipe() {
@@ -1864,18 +1869,23 @@ input, textarea, select { user-select: text; }
     const mm = String(now.getMinutes()).padStart(2, '0');
     const dd = String(now.getDate()).padStart(2, '0');
     const mo = String(now.getMonth() + 1).padStart(2, '0');
-    document.getElementById('sbTime').textContent = hh + ':' + mm;
-    document.getElementById('sbDate').textContent = dd + '/' + mo;
-    document.getElementById('svTime').textContent = hh + ':' + mm;
-    document.getElementById('svDate').textContent = DAYS_VI[now.getDay()] + ', ' + now.getDate() + ' tháng ' + (now.getMonth() + 1);
-
-    const upSec = Math.floor((Date.now() - startTime) / 1000);
-    const uh = String(Math.floor(upSec / 3600)).padStart(2, '0');
-    const um = String(Math.floor((upSec % 3600) / 60)).padStart(2, '0');
-    const us = String(upSec % 60).padStart(2, '0');
-    document.getElementById('sysUptime').textContent = uh + ':' + um + ':' + us;
-    document.getElementById('sysScreen').textContent = window.innerWidth + ' × ' + window.innerHeight;
-    document.getElementById('sysNet').textContent = navigator.onLine ? 'Trực tuyến (Wi-Fi)' : 'Ngoại tuyến';
+    const timeStr = hh + ':' + mm;
+    if (window._lastTimeStr !== timeStr) {
+      window._lastTimeStr = timeStr;
+      document.getElementById('sbTime').textContent = timeStr;
+      document.getElementById('sbDate').textContent = dd + '/' + mo;
+      document.getElementById('svTime').textContent = timeStr;
+      document.getElementById('svDate').textContent = DAYS_VI[now.getDay()] + ', ' + now.getDate() + ' tháng ' + (now.getMonth() + 1);
+    }
+    if (document.getElementById('sysOverlay')?.classList.contains('open')) {
+      const upSec = Math.floor((Date.now() - startTime) / 1000);
+      const uh = String(Math.floor(upSec / 3600)).padStart(2, '0');
+      const um = String(Math.floor((upSec % 3600) / 60)).padStart(2, '0');
+      const us = String(upSec % 60).padStart(2, '0');
+      document.getElementById('sysUptime').textContent = uh + ':' + um + ':' + us;
+      document.getElementById('sysScreen').textContent = window.innerWidth + ' × ' + window.innerHeight;
+      document.getElementById('sysNet').textContent = navigator.onLine ? 'Trực tuyến (Wi-Fi)' : 'Ngoại tuyến';
+    }
 
     if (state.saverTimeout > 0 && !document.getElementById('saver').classList.contains('open') &&
         !document.getElementById('gameOverlay').classList.contains('open')) {
@@ -1933,7 +1943,7 @@ input, textarea, select { user-select: text; }
     document.getElementById('sndWave').style.opacity = state.sound ? '1' : '0.2';
   }
   document.getElementById('statusbar').addEventListener('click', () => {
-    document.getElementById('sysOverlay').classList.add('open');
+    document.getElementById('sysOverlay').classList.add('open'); updateDeviceHwStats(); updateClock();
   });
   document.getElementById('sysClose').addEventListener('click', () => document.getElementById('sysOverlay').classList.remove('open'));
   document.getElementById('btnSysSaver').addEventListener('click', () => {
@@ -2637,8 +2647,8 @@ input, textarea, select { user-select: text; }
       haFetchStates(false);
       fetchGrowatt(false);
       fetchTuyaScenes();
-      haPollTimer = setInterval(() => haFetchStates(false), 5000);
-      gwPollTimer = setInterval(() => fetchGrowatt(false), 30000);
+      haPollTimer = setInterval(() => { if (!swiping && !document.hidden) haFetchStates(false); }, 8000);
+      gwPollTimer = setInterval(() => { if (!document.hidden) fetchGrowatt(false); }, 30000);
     } else {
       haStatusDot('demo', 'Chế độ mô phỏng (chưa có URL)');
     }
@@ -3257,7 +3267,12 @@ input, textarea, select { user-select: text; }
         renderGemChat();
         speakGemReply(data.reply);
       } else {
-        gemHistory.push({ role: 'model', text: '⚠ ' + ((data && data.error) || ('Lỗi HTTP ' + res.status)) });
+        const errTxt = (data && data.error) || ('Lỗi HTTP ' + res.status);
+        if (/api key/i.test(errTxt)) {
+          const kb = document.getElementById('gemKeyBox');
+          if (kb) kb.style.display = 'flex';
+        }
+        gemHistory.push({ role: 'model', text: '⚠ ' + errTxt });
         renderGemChat();
       }
     } catch (err) {
@@ -3276,6 +3291,22 @@ input, textarea, select { user-select: text; }
     document.getElementById('gemOverlay').classList.add('open');
   });
   document.getElementById('gemClose').addEventListener('click', () => document.getElementById('gemOverlay').classList.remove('open'));
+  document.getElementById('gemKeyBtn').addEventListener('click', () => {
+    const kb = document.getElementById('gemKeyBox');
+    const ki = document.getElementById('gemInlineKey');
+    if (!kb) return;
+    const show = kb.style.display === 'none';
+    kb.style.display = show ? 'flex' : 'none';
+    if (show && ki) ki.value = state.gemApiKey || '';
+  });
+  document.getElementById('gemSaveInlineKey').addEventListener('click', () => {
+    const ki = document.getElementById('gemInlineKey');
+    state.gemApiKey = (ki ? ki.value : '').trim();
+    saveState();
+    const kb = document.getElementById('gemKeyBox');
+    if (kb) kb.style.display = 'none';
+    toast(state.gemApiKey ? 'Đã lưu Gemini API Key!' : 'Đã xóa Gemini API Key');
+  });
   document.getElementById('gemClear').addEventListener('click', () => {
     gemHistory = [{ role: 'model', text: 'Đã làm mới cuộc trò chuyện. Anh cần em hỗ trợ gì ạ?' }];
     renderGemChat();
@@ -3314,18 +3345,11 @@ input, textarea, select { user-select: text; }
     fetchWeather(false);
     startHaPolling();
     setInterval(updateClock, 1000);
-    setInterval(updateDeviceHwStats, 3000);
     setInterval(() => {
-      // Subtle sensor live drift
-      state.sensors[0].val = +(state.sensors[0].val + (Math.random() - 0.5) * 0.2).toFixed(1);
-      state.sensors[1].val = +(state.sensors[1].val + (Math.random() - 0.5) * 0.3).toFixed(1);
-      state.sensors[2].val = Math.max(5, +(state.sensors[2].val + (Math.random() - 0.5) * 0.6).toFixed(1));
-      state.sensors[3].val = Math.max(400, Math.round(state.sensors[3].val + (Math.random() - 0.5) * 12));
-      if (state.page === 0) renderSensors();
-    renderGrowatt();
-    renderYtList();
-      updatePowerNow();
-    }, 3000);
+      const svOpen = document.getElementById('saver')?.classList.contains('open');
+      const sysOpen = document.getElementById('sysOverlay')?.classList.contains('open');
+      if (svOpen || sysOpen) updateDeviceHwStats();
+    }, 4000);
     window.addEventListener('resize', () => {
       if (state.page === 0) drawPowerChart();
     });

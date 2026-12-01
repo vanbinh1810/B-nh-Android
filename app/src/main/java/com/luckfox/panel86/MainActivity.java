@@ -33,7 +33,7 @@ public class MainActivity extends Activity {
     private long lastCpuTotal = 0;
     private long lastCpuIdle = 0;
 
-    private class BgWebView extends WebView {
+    public class BgWebView extends WebView {
         public BgWebView(Context ctx) {
             super(ctx);
         }
@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private class SysBridge {
+    public class SysBridge {
         @JavascriptInterface
         public void setBgAudio(boolean active) {
             bgAudioActive = active;
@@ -183,6 +183,8 @@ public class MainActivity extends Activity {
 
         webView = new BgWebView(this);
         webView.setBackgroundColor(Color.parseColor("#0b0e1c"));
+        webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
 
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
@@ -193,6 +195,7 @@ public class MainActivity extends Activity {
         s.setAllowUniversalAccessFromFileURLs(true);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         s.setMediaPlaybackRequiresUserGesture(false);
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
 
         webView.addJavascriptInterface(new SysBridge(), "AndroidSys");
         webView.setWebViewClient(new WebViewClient() {
