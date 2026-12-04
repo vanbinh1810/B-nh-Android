@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -77,3 +80,11 @@ jobs:
         with:
           name: luckfox-86-panel-apk
           path: build/luckfox-86-panel.apk
+
+      - name: Publish APK to GitHub Release (link tai truc tiep)
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk-latest --cleanup-tag -y || true
+          gh release create apk-latest build/luckfox-86-panel.apk --title "APK moi nhat (build #${{ github.run_number }})" --notes "Tai file luckfox-86-panel.apk, go app cu roi cai moi. Commit ${{ github.sha }}" --target ${{ github.sha }}
