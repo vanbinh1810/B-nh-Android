@@ -37,8 +37,8 @@ jobs:
             -A app/src/main/assets \
             --min-sdk-version 24 \
             --target-sdk-version 34 \
-            --version-code 1 \
-            --version-name 1.0 \
+            --version-code 2 \
+            --version-name 1.1 \
             -o build/unsigned.apk
 
           javac -source 11 -target 11 \
